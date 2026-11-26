@@ -75,6 +75,10 @@ export const FILTROS_POR_PANTALLA: { [p: string]: { key: string; label: string }
     { key: 'origen', label: 'Origen' },
     { key: 'destino', label: 'Destino' },
     { key: 'tipo', label: 'Tipo' }
+  ],
+  // Los días, festivos, supuestos y el plan de turnos quedan fijos con lo que se compartió.
+  suficiencia: [
+    { key: 'tipo', label: 'Tipo' }
   ]
 };
 

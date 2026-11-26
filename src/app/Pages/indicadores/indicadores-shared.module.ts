@@ -17,6 +17,7 @@ import { MapacumplimientoComponent } from './pages/mapacumplimiento/mapacumplimi
 import { Camilleria4Component } from './pages/camilleria4/camilleria4.component';
 import { NfcComponent } from './pages/nfc/nfc.component';
 import { CantidadComponent } from './pages/cantidad/cantidad.component';
+import { SuficienciaComponent } from './pages/suficiencia/suficiencia.component';
 import { AyudaComponent } from './ayuda/ayuda.component';
 import { FiltrosComponent } from './filtros/filtros.component';
 import { CompartirDialogComponent } from './compartir-dialog/compartir-dialog.component';
@@ -45,6 +46,7 @@ import { UbicacionSelectComponent } from './ubicacion-select/ubicacion-select.co
     Camilleria4Component,
     NfcComponent,
     CantidadComponent,
+    SuficienciaComponent,
     AyudaComponent,
     FiltrosComponent,
     CompartirDialogComponent,
@@ -58,6 +60,7 @@ import { UbicacionSelectComponent } from './ubicacion-select/ubicacion-select.co
     Camilleria4Component,
     NfcComponent,
     CantidadComponent,
+    SuficienciaComponent,
     AyudaComponent,
     FiltrosComponent,
     CompartirDialogComponent,

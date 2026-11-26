@@ -77,6 +77,9 @@
         <!-- Página CANTIDAD DE CAMILLEROS (camilleros distintos por hora x día) -->
         <app-bi-cantidad *ngIf="paginaActiva === 'cantidad'"></app-bi-cantidad>
 
+        <!-- Página SUFICIENCIA DE CAMILLEROS (requeridos vs actuales por hora, filtro de días y festivos) -->
+        <app-bi-suficiencia *ngIf="paginaActiva === 'suficiencia'"></app-bi-suficiencia>
+
         <!-- Sin ninguna pantalla asignada: se explica en vez de dejar el lienzo vacío -->
         <div class="bi-placeholder" *ngIf="sinPaginas">
           <ion-icon name="lock-closed-outline"></ion-icon>
@@ -86,7 +89,7 @@
 
         <!-- Resto de páginas: placeholder hasta construir su diseño -->
         <div class="bi-placeholder"
-          *ngIf="paginaActiva && paginaActiva !== 'camilleria' && paginaActiva !== 'camilleria2' && paginaActiva !== 'mapacalor' && paginaActiva !== 'mapacumplimiento' && paginaActiva !== 'ayudas' && paginaActiva !== 'nfc' && paginaActiva !== 'cantidad'">
+          *ngIf="paginaActiva && paginaActiva !== 'camilleria' && paginaActiva !== 'camilleria2' && paginaActiva !== 'mapacalor' && paginaActiva !== 'mapacumplimiento' && paginaActiva !== 'ayudas' && paginaActiva !== 'nfc' && paginaActiva !== 'cantidad' && paginaActiva !== 'suficiencia'">
           <ion-icon name="bar-chart-outline"></ion-icon>
           <p>Indicadores de <strong>{{ currentLabel }}</strong></p>
           <span>El diseño de esta página se construirá aquí.</span>

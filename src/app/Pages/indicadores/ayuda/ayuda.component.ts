@@ -15,7 +15,7 @@ interface Ficha {
   // Expresión simple cuando el indicador es un conteo
   metrica?: { expr: string; desc: string };
   // Hito/tramo de la línea de tiempo que se resalta en el diagrama
-  resalta: 'respuesta' | 'asignacion' | 'solicitud' | 'marcajes';
+  resalta: 'respuesta' | 'asignacion' | 'solicitud' | 'marcajes' | 'total';
   pasos: Paso[];
   filtros: Filtro[];
   notas: string[];
@@ -321,6 +321,57 @@ export class AyudaComponent {
           'Un camillero conectado pero sin asignaciones en la hora no aparece: se cuenta trabajo asignado, no presencia.',
           A.N_DESNORM
         ]
+      },
+
+      suficiencia: {
+        titulo: 'SUFICIENCIA DE CAMILLEROS',
+        resumen: 'Cuántos camilleros hacen falta en cada hora del día para atender la demanda, comparado con los que hay. Es el Excel de suficiencia (hoja CENTRAL 1) calculado con la data real.',
+        metrica: {
+          expr: 'requeridos = solicitudes de la hora × tiempo solicitud→destino ÷ APP ÷ minutos posibles de la hora',
+          desc: 'Ejemplo del Excel: 10 solicitudes × 25 min ÷ 1 ÷ 60 = 4,17 camilleros. La diferencia es actuales − requeridos: negativa = faltan.'
+        },
+        resalta: 'total',
+        pasos: [
+          {
+            titulo: 'Se arman los días a analizar',
+            desc: 'Los días del rango que pasan el filtro de días de la semana y de festivos de Colombia (Ley Emiliani: se calculan, incluidos los que dependen de la Semana Santa).'
+          },
+          {
+            titulo: 'Se cuentan las solicitudes por hora',
+            desc: 'En cada día analizado se cuentan las solicitudes por hora de la solicitud. El promedio se divide por TODOS los días analizados, también los que no tuvieron solicitudes en esa hora.'
+          },
+          {
+            titulo: 'Se elige la demanda a cubrir',
+            desc: 'Promedio (como el Excel), percentil 75, percentil 90 o el día más pesado. Con el promedio, la mitad de los días la demanda queda por encima; el P90 dimensiona para 9 de cada 10 días.'
+          },
+          {
+            titulo: 'Se mide el tiempo de ejecución',
+            desc: 'Minutos desde la solicitud hasta la llegada al destino, de los servicios que marcaron destino. Se descartan los extremos (|z| > 3) para que un destino marcado horas después no infle el promedio. Puede ser uno general, uno por hora o un valor manual.'
+          },
+          {
+            titulo: 'Se calculan los camilleros requeridos',
+            desc: 'Minutos requeridos (solicitudes × tiempo ÷ APP) divididos por los minutos que un camillero tiene en la hora (60, o menos si se descuentan descansos).'
+          },
+          {
+            titulo: 'Se comparan con los actuales',
+            desc: 'Los actuales salen del plan de turnos (cada turno suma sus camilleros en las horas que cubre) o de lo observado: el promedio por día de camilleros distintos con asignaciones en esa hora.'
+          }
+        ],
+        filtros: [
+          { nombre: 'FECHA', campo: 'dateVisible', desc: 'Rango de días completos (hora de Bogotá) sobre la fecha de la solicitud.' },
+          { nombre: 'DÍAS DE LA SEMANA', campo: 'día de la solicitud', desc: 'Solo entran los días marcados. Ej.: todo el mes menos domingos y lunes, o solo domingos.' },
+          { nombre: 'FESTIVOS', campo: 'calendario de Colombia', desc: 'Incluir (se tratan como cualquier día), excluir, o solo festivos. Se combina con los días de la semana: "solo festivos" con lunes marcado = solo los lunes festivos.' },
+          { nombre: 'MOTIVOS', campo: 'Motivo', desc: 'Selección múltiple, para analizar un equipo que atiende solo ciertos motivos. Sin selección entran todos.' },
+          A.F_ORIGEN, A.F_DESTINO, A.F_TIPO
+        ],
+        notas: [
+          'El Excel original usa el promedio de solicitudes y un tiempo fijo de 25 minutos; aquí los dos salen de la data, y se pueden volver a fijar a mano en SUPUESTOS para comparar.',
+          'Si el rango incluye hoy, sus horas que aún no pasan cuentan como cero y bajan los promedios.',
+          'Lo observado cuenta camilleros con trabajo asignado en la hora, no presencia: un camillero conectado sin asignaciones no aparece.',
+          'El plan de turnos se puede editar sin guardar para simular; "Guardar plan" lo deja como plan de la clínica.',
+          'Los totales del día de requeridos y actuales son horas-camillero: la suma de camilleros de cada franja.',
+          A.N_DESNORM
+        ]
       }
 
     };
@@ -340,10 +391,10 @@ export class AyudaComponent {
   private en(claves: string[]): boolean {
     return claves.indexOf(this.doc.resalta) >= 0;
   }
-  get onSolicitud(): boolean { return this.en(['respuesta', 'asignacion', 'solicitud']); }
+  get onSolicitud(): boolean { return this.en(['respuesta', 'asignacion', 'solicitud', 'total']); }
   get onAsignado(): boolean { return this.en(['asignacion']); }
-  get onOrigen(): boolean { return this.en(['respuesta', 'marcajes']); }
-  get onDestino(): boolean { return this.en(['marcajes']); }
+  get onOrigen(): boolean { return this.en(['respuesta', 'marcajes', 'total']); }
+  get onDestino(): boolean { return this.en(['marcajes', 'total']); }
 
   abrir() { this.abierto = true; }
   cerrar() { this.abierto = false; }

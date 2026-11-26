@@ -1,0 +1,161 @@
+// Estilos propios de SUFICIENCIA. La barra, las tarjetas de filtro, los KPIs y los
+// paneles salen de cantidad.component.scss (se cargan antes en styleUrls).
+$orange: #c2410c;
+$filtro-bg: #fdf3e7;
+$border: #e5e7eb;
+$rojo: #b91c1c;
+$verde: #15803d;
+
+.fecha-filtro .rango { flex-wrap: nowrap; }
+
+/* Días de la semana */
+.dias-filtro {
+  flex: 1 1 300px; min-width: 270px;
+
+  .dias-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+  .dchip {
+    flex: 1 1 34px; min-width: 34px; padding: 6px 0; cursor: pointer;
+    border: 1.5px solid #dcc3a0; border-radius: 6px; background: #fff;
+    font-size: 11px; font-weight: 800; color: #9ca3af;
+    &.finde { border-style: dashed; }
+    &.on { background: $orange; border-color: $orange; color: #fff; }
+    &:hover:not(.on) { border-color: $orange; color: $orange; }
+  }
+  .dias-atajos {
+    display: flex; gap: 6px;
+    button {
+      flex: 1; padding: 3px 6px; cursor: pointer; white-space: nowrap;
+      border: 1px solid #dcc3a0; border-radius: 5px; background: #fff;
+      font-size: 11px; font-weight: 700; color: #6b7280;
+      &:hover { border-color: $orange; color: $orange; }
+    }
+  }
+}
+
+.filtro-ubic { flex: 1 1 190px; min-width: 170px; }
+
+.multi-field {
+  width: 100%; font-size: 11px;
+  ::ng-deep .mat-mdc-form-field-subscript-wrapper { display: none; }
+  ::ng-deep .mat-mdc-text-field-wrapper { background: #fff; }
+  ::ng-deep .mat-mdc-form-field-infix { min-height: 38px; }
+}
+
+/* Avisos */
+.avisos { display: flex; flex-wrap: wrap; gap: 8px; &:empty { display: none; } }
+.aviso {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  background: #fef2f2; color: $rojo; border: 1px solid #fecaca;
+  ion-icon { font-size: 16px; }
+  &.suave { background: #f8fafc; color: #475569; border-color: $border; }
+}
+
+/* KPIs */
+.kpis { display: flex; flex-wrap: wrap; gap: 12px; }
+.kpi-num {
+  .kpi-value small { font-size: 55%; font-weight: 700; color: #64748b; }
+  .kpi-value.neg { color: $rojo; }
+  .kpi-sub { font-size: 11px; color: #64748b; text-align: center; margin-top: 2px; }
+}
+
+/* Tabla principal */
+.suf-wrap { overflow-x: auto; }
+.suf-tabla {
+  border-collapse: collapse; width: 100%; font-size: 12px;
+
+  th, td { padding: 6px 7px; text-align: center; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+  thead th { background: #f8fafc; color: #334155; font-size: 11px; font-weight: 800; position: sticky; top: 0; }
+  .rcol {
+    position: sticky; left: 0; z-index: 1; text-align: left; background: #fff;
+    font-size: 11px; font-weight: 700; color: #475569; min-width: 230px;
+    box-shadow: 1px 0 0 $border;
+  }
+  thead .rcol { background: #f8fafc; z-index: 2; }
+  .tcol { font-weight: 800; background: #f8fafc; color: #111827; border-left: 1px solid $border; }
+
+  tr.destacada td { font-weight: 800; color: #111827; }
+  tr.destacada .rcol { color: $orange; }
+  tr.dif td { font-weight: 800; }
+  td.neg { color: $rojo; background: #fef2f2; }
+  td.pos { color: $verde; background: #f0fdf4; }
+}
+
+/* Supuestos */
+.sup-grid {
+  display: flex; flex-wrap: wrap; gap: 10px; padding: 12px;
+  .filtro { flex: 1 1 180px; }
+}
+.num {
+  display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6b7280;
+  input {
+    width: 80px; border: 1px solid #dcc3a0; border-radius: 6px; padding: 5px 7px;
+    font-size: 13px; font-weight: 700; color: #111827; background: #fff; outline: none;
+  }
+}
+.ayuda-txt { font-size: 11px; color: #94a3b8; line-height: 1.35; }
+.sup-leer { padding: 12px 14px; font-size: 12px; color: #475569; line-height: 1.7; }
+
+/* Plan de turnos */
+.turnos { padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-x: auto; }
+.turnos-tabla {
+  border-collapse: collapse; width: 100%; font-size: 12px;
+  th { text-align: left; font-size: 11px; font-weight: 800; color: #475569; padding: 6px; border-bottom: 1px solid $border; }
+  td { padding: 5px 6px; border-bottom: 1px solid #f1f5f9; }
+  .c { text-align: center; }
+  input, select {
+    border: 1px solid #dcc3a0; border-radius: 6px; padding: 5px 7px; font-size: 12px;
+    background: #fff; color: #111827; outline: none; width: 100%; min-width: 80px;
+  }
+  input.cant { width: 70px; min-width: 0; text-align: center; font-weight: 700; }
+  .nocturno { font-size: 10px; color: #64748b; }
+}
+.icon-btn {
+  border: none; background: transparent; cursor: pointer; color: #94a3b8; font-size: 17px; padding: 2px;
+  &:hover { color: $rojo; }
+}
+.turnos-acciones {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  .spacer { flex: 1; }
+  .sin-guardar { font-size: 11px; color: $orange; font-weight: 600; }
+}
+.btn-pri, .btn-sec {
+  display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; border-radius: 7px;
+  font-size: 12px; font-weight: 700; cursor: pointer;
+  ion-icon { font-size: 15px; }
+  &:disabled { opacity: .5; cursor: default; }
+}
+.btn-pri { background: $orange; color: #fff; border: none; }
+.btn-sec { background: #fff; color: #475569; border: 1px solid #cbd5e1; }
+
+/* Días analizados + meses */
+.dos-col {
+  display: grid; grid-template-columns: 3fr 2fr; gap: 14px;
+  @media (max-width: 900px) { grid-template-columns: 1fr; }
+}
+.cal { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.cal-nombre { font-size: 12px; font-weight: 800; color: #334155; text-transform: capitalize; margin-bottom: 6px; }
+.cal-dias { display: flex; flex-wrap: wrap; gap: 4px; }
+.cal-dia {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 6px; font-size: 12px; font-weight: 800;
+  background: #ffedd5; color: $orange; border: 1.5px solid #fdba74; cursor: default;
+  small { font-size: 9px; font-weight: 600; text-transform: uppercase; opacity: .8; }
+  &.off { background: #f1f5f9; color: #94a3b8; border-color: $border; text-decoration: line-through; }
+  &.fest { border-color: #7c3aed; box-shadow: inset 0 0 0 1px #7c3aed; }
+  &.mini { width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px; }
+}
+.cal-ley { display: flex; gap: 14px; font-size: 11px; color: #64748b; flex-wrap: wrap; }
+
+.meses-tabla {
+  border-collapse: collapse; width: 100%; font-size: 12px;
+  th { font-size: 11px; font-weight: 800; color: #475569; padding: 8px; border-bottom: 1px solid $border; text-align: right; }
+  td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; text-align: right; }
+  th:first-child, .mes { text-align: left; text-transform: capitalize; }
+  tfoot td { font-weight: 800; background: #f8fafc; }
+}
+
+@media (max-width: 640px) {
+  .dias-filtro { flex: 1 1 100%; min-width: 0; }
+  .fecha-filtro .rango { flex-wrap: wrap; }
+}

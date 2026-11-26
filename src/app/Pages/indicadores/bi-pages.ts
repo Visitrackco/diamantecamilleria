@@ -21,4 +21,5 @@ export const BI_PAGES: BiPage[] = [
   { key: 'ayudas', label: 'COMBINACION DE UBICACIONES' },
   { key: 'cantidad', label: 'CANTIDAD DE CAMILLEROS' },
   { key: 'nfc', label: 'USO DE NFC' },
+  { key: 'suficiencia', label: 'SUFICIENCIA DE CAMILLEROS' },
 ];

@@ -30,6 +30,10 @@ export class DashboardFiltrosService {
   // ORIGEN / DESTINO: ids de ubicacion ([] = todas).
   origenes: string[] = [];
   destinos: string[] = [];
+  // SUFICIENCIA: días de la semana que entran (0 = domingo) y regla de festivos
+  // (incluir | excluir | solo).
+  diasSemana: number[] = [0, 1, 2, 3, 4, 5, 6];
+  festivos = 'incluir';
 
   reset() {
     this.desde = moment().startOf('day').toDate();
@@ -44,5 +48,7 @@ export class DashboardFiltrosService {
     this.extremos = 'excluir';
     this.origenes = [];
     this.destinos = [];
+    this.diasSemana = [0, 1, 2, 3, 4, 5, 6];
+    this.festivos = 'incluir';
   }
 }

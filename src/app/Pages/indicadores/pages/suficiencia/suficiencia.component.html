@@ -1,0 +1,395 @@
+<div class="mc suf">
+
+  <!-- Barra de acciones -->
+  <div class="cam-toolbar" *ngIf="!modoPublico">
+    <app-bi-ayuda pagina="suficiencia"></app-bi-ayuda>
+    <div class="cam-toolbar-right">
+      <button class="btn btn-compartir" (click)="compartir()" title="Compartir link de solo lectura">
+        <ion-icon name="share-social-outline"></ion-icon><span>Compartir</span>
+      </button>
+      <button class="btn btn-excel" (click)="descargar()" [disabled]="loading || !horas.length" title="Descargar la tabla de suficiencia">
+        <ion-icon name="download-outline"></ion-icon><span>Descargar Excel</span>
+      </button>
+      <button class="btn btn-recargar" (click)="recargar()" [disabled]="loading">
+        <ion-icon name="refresh"></ion-icon><span>Recargar</span>
+      </button>
+      <button class="btn btn-limpiar" (click)="limpiar()" [disabled]="loading">
+        <ion-icon name="close-circle-outline"></ion-icon><span>Limpiar</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filtros de días -->
+  <div class="cam-top">
+    <app-bi-filtros *ngIf="!modoPublico">
+
+      <div class="filtro fecha-filtro">
+        <label>FECHA</label>
+        <div class="rango">
+          <mat-form-field class="fecha-field" (click)="pDesde.open()">
+            <mat-label>Desde</mat-label>
+            <input matInput [matDatepicker]="pDesde" [(ngModel)]="desde" (dateChange)="aplicar()" readonly />
+            <mat-datepicker-toggle matIconSuffix [for]="pDesde"></mat-datepicker-toggle>
+            <mat-datepicker #pDesde></mat-datepicker>
+          </mat-form-field>
+          <mat-form-field class="fecha-field" (click)="pHasta.open()">
+            <mat-label>Hasta</mat-label>
+            <input matInput [matDatepicker]="pHasta" [(ngModel)]="hasta" (dateChange)="aplicar()" readonly />
+            <mat-datepicker-toggle matIconSuffix [for]="pHasta"></mat-datepicker-toggle>
+            <mat-datepicker #pHasta></mat-datepicker>
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!-- Días de la semana: se marcan los que entran -->
+      <div class="filtro dias-filtro">
+        <label>DÍAS DE LA SEMANA</label>
+        <div class="dias-chips">
+          <button *ngFor="let d of diasOpts" class="dchip" [class.on]="diaOn(d.v)" [class.finde]="d.v === 0 || d.v === 6"
+            (click)="toggleDia(d.v)">{{ d.l }}</button>
+        </div>
+        <div class="dias-atajos">
+          <button (click)="setSemana([0,1,2,3,4,5,6])">Todos</button>
+          <button (click)="setSemana([1,2,3,4,5])">Lun a vie</button>
+          <button (click)="setSemana([0,6])">Fin de semana</button>
+        </div>
+      </div>
+
+      <div class="filtro slicer">
+        <label>FESTIVOS (COLOMBIA)</label>
+        <ul class="opts">
+          <li *ngFor="let o of festivosOpts" (click)="setFestivos(o.v)">
+            <span class="chk" [class.on]="festivos === o.v"></span><span class="txt">{{ o.l }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="filtro filtro-ubic">
+        <label>MOTIVOS</label>
+        <mat-form-field class="multi-field">
+          <mat-select [ngModel]="motivosSel" (selectionChange)="setMotivos($event.value)" (closed)="motivoSearch = ''"
+            panelClass="perfil-select-panel ubic-panel" multiple placeholder="Todos">
+            <div class="select-search">
+              <input type="text" placeholder="Buscar motivo..." [(ngModel)]="motivoSearch"
+                [ngModelOptions]="{ standalone: true }" (keydown)="$event.stopPropagation()"
+                (click)="$event.stopPropagation()" />
+            </div>
+            <mat-option *ngFor="let m of motivosFiltrados()" [value]="m._id">{{ m.Name }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="par-ubic">
+        <div class="filtro filtro-ubic">
+          <label>ORIGEN</label>
+          <app-bi-ubicacion-select [seleccion]="origenes" (seleccionChange)="setOrigenes($event)"
+            buscar="Buscar origen..."></app-bi-ubicacion-select>
+        </div>
+        <div class="filtro filtro-ubic">
+          <label>DESTINO</label>
+          <app-bi-ubicacion-select [seleccion]="destinos" (seleccionChange)="setDestinos($event)"
+            buscar="Buscar destino..."></app-bi-ubicacion-select>
+        </div>
+      </div>
+
+      <div class="filtro slicer">
+        <label>TIPO</label>
+        <ul class="opts">
+          <li *ngFor="let o of tipoOpts" (click)="setTipo(o.v)">
+            <span class="chk" [class.on]="tipo === o.v"></span><span class="txt">{{ o.l }}</span>
+          </li>
+        </ul>
+      </div>
+    </app-bi-filtros>
+  </div>
+
+  <!-- Avisos de lectura -->
+  <div class="avisos" *ngIf="resumen">
+    <span class="aviso" *ngIf="resumen.diasIncluidos === 0">
+      <ion-icon name="alert-circle-outline"></ion-icon> Ningún día del rango pasa el filtro.
+    </span>
+    <span class="aviso" *ngIf="resumen.tiempoSinDatos && resumen.diasIncluidos > 0 && parametros?.tiempoModo !== 'manual'">
+      <ion-icon name="alert-circle-outline"></ion-icon> No hay servicios con llegada a destino: se usa el tiempo manual ({{ parametros?.tiempoManual }} min).
+    </span>
+    <span class="aviso suave" *ngIf="incluyeHoy && !modoPublico">
+      <ion-icon name="time-outline"></ion-icon> El rango incluye hoy, que aún no termina: sus horas pendientes bajan los promedios.
+    </span>
+    <span class="aviso suave" *ngIf="fuenteActual === 'plan' && !turnos.length">
+      <ion-icon name="information-circle-outline"></ion-icon> No hay turnos en el plan: los actuales quedan en 0.
+    </span>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpis" *ngIf="resumen">
+    <div class="kpi kpi-num">
+      <span class="kpi-title">DÍAS ANALIZADOS</span>
+      <span class="kpi-value">{{ resumen.diasIncluidos }}</span>
+      <span class="kpi-sub">de {{ resumen.diasRango }} del rango<span *ngIf="resumen.festivosRango"> · {{ resumen.festivosIncluidos }}/{{ resumen.festivosRango }} festivos</span></span>
+    </div>
+    <div class="kpi kpi-num">
+      <span class="kpi-title">SOLICITUDES PROMEDIO / DÍA</span>
+      <span class="kpi-value">{{ resumen.solicitudesDia | number:'1.0-1' }}</span>
+      <span class="kpi-sub">{{ resumen.totalServicios | number }} en el rango · ×30 = {{ resumen.proyeccionMensual | number }}</span>
+    </div>
+    <div class="kpi kpi-num">
+      <span class="kpi-title">TIEMPO SOLICITUD → DESTINO</span>
+      <span class="kpi-value">{{ resumen.tiempoPromedio | number:'1.0-1' }}<small> min</small></span>
+      <span class="kpi-sub" *ngIf="parametros?.tiempoModo !== 'manual' && !resumen.tiempoSinDatos">{{ resumen.tiempoMuestras | number }} servicios medidos<span *ngIf="extremosInfo?.excluidos"> · {{ extremosInfo.excluidos | number }} extremos fuera</span></span>
+      <span class="kpi-sub" *ngIf="parametros?.tiempoModo === 'manual'">Valor manual<span *ngIf="resumen.tiempoMedido != null"> · medido: {{ resumen.tiempoMedido | number:'1.0-1' }}</span></span>
+    </div>
+    <div class="kpi kpi-num">
+      <span class="kpi-title">PICO DE REQUERIDOS</span>
+      <span class="kpi-value">{{ resumen.picoRequeridos.requeridos | number:'1.0-1' }}</span>
+      <span class="kpi-sub">camilleros en la franja {{ resumen.picoRequeridos.hora }}</span>
+    </div>
+    <div class="kpi kpi-num">
+      <span class="kpi-title">HORAS-CAMILLERO / DÍA</span>
+      <span class="kpi-value" [class.neg]="resumen.horasCamilleroFaltantes > 0.005">{{ resumen.horasCamilleroDisponibles | number:'1.0-1' }} <small>/ {{ resumen.horasCamilleroRequeridas | number:'1.0-1' }}</small></span>
+      <span class="kpi-sub">disponibles / requeridas<span *ngIf="resumen.horasCamilleroFaltantes > 0.005"> · faltan {{ resumen.horasCamilleroFaltantes | number:'1.0-1' }}</span></span>
+    </div>
+    <div class="kpi kpi-num">
+      <span class="kpi-title">FRANJAS CON DÉFICIT</span>
+      <span class="kpi-value" [class.neg]="resumen.franjasConDeficit > 0">{{ resumen.franjasConDeficit }}<small> / 24</small></span>
+      <span class="kpi-sub" *ngIf="resumen.maxFaltan">hasta {{ resumen.maxFaltan }} camilleros por sumar en una franja</span>
+    </div>
+  </div>
+
+  <!-- Gráfica: actuales vs requeridos (la del Excel) -->
+  <div class="panel" *ngIf="chart && horas.length">
+    <div class="panel-title">CAMILLEROS ACTUALES VS REQUERIDOS POR HORA</div>
+    <apx-chart [series]="chart.series" [chart]="chart.chart" [colors]="chart.colors" [stroke]="chart.stroke"
+      [markers]="chart.markers" [dataLabels]="chart.dataLabels" [xaxis]="chart.xaxis" [yaxis]="chart.yaxis"
+      [tooltip]="chart.tooltip" [legend]="chart.legend" [grid]="chart.grid"></apx-chart>
+  </div>
+
+  <!-- Tabla de suficiencia (filas del Excel, franjas en columnas) -->
+  <div class="panel" *ngIf="horas.length">
+    <div class="panel-title">SUFICIENCIA POR FRANJA HORARIA</div>
+    <div class="suf-wrap">
+      <table class="suf-tabla">
+        <thead>
+          <tr>
+            <th class="rcol">FRANJA</th>
+            <th *ngFor="let h of horas">{{ h.label }}</th>
+            <th class="tcol">TOTAL DÍA</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="rcol"># SOLICITUDES X HORA (PROMEDIO)</td>
+            <td *ngFor="let h of horas">{{ h.solicitudes.promedio | number:'1.0-1' }}</td>
+            <td class="tcol">{{ total('solicitudes.promedio') | number:'1.0-1' }}</td>
+          </tr>
+          <tr *ngIf="!usaPromedio" class="destacada">
+            <td class="rcol"># SOLICITUDES USADAS ({{ demandaLabel }})</td>
+            <td *ngFor="let h of horas">{{ h.demanda | number:'1.0-1' }}</td>
+            <td class="tcol">{{ total('demanda') | number:'1.0-1' }}</td>
+          </tr>
+          <tr>
+            <td class="rcol">TIEMPO SOLICITUD → DESTINO (MIN)</td>
+            <td *ngFor="let h of horas" [title]="h.tiempoMuestras + ' servicios medidos en la franja'">{{ h.tiempo | number:'1.0-1' }}</td>
+            <td class="tcol"></td>
+          </tr>
+          <tr>
+            <td class="rcol">MINUTOS REQUERIDOS</td>
+            <td *ngFor="let h of horas">{{ h.minutosRequeridos | number:'1.0-0' }}</td>
+            <td class="tcol">{{ total('minutosRequeridos') | number:'1.0-0' }}</td>
+          </tr>
+          <tr>
+            <td class="rcol">MINUTOS POSIBLES / HORA</td>
+            <td *ngFor="let h of horas">{{ h.minutosPosibles }}</td>
+            <td class="tcol"></td>
+          </tr>
+          <tr class="destacada">
+            <td class="rcol"># CAMILLEROS REQUERIDOS</td>
+            <td *ngFor="let h of horas">{{ h.requeridos | number:'1.0-2' }}</td>
+            <td class="tcol">{{ total('requeridos') | number:'1.0-1' }}</td>
+          </tr>
+          <tr [class.destacada]="fuenteActual === 'plan'">
+            <td class="rcol"># CAMILLEROS PLAN DE TURNOS</td>
+            <td *ngFor="let h of horas">{{ h.plan }}</td>
+            <td class="tcol">{{ total('plan') | number:'1.0-0' }}</td>
+          </tr>
+          <tr [class.destacada]="fuenteActual === 'observado'">
+            <td class="rcol"># CAMILLEROS OBSERVADOS</td>
+            <td *ngFor="let h of horas">{{ h.observado | number:'1.0-1' }}</td>
+            <td class="tcol">{{ total('observado') | number:'1.0-1' }}</td>
+          </tr>
+          <tr class="dif">
+            <td class="rcol">DIFERENCIA (ACTUALES − REQUERIDOS)</td>
+            <td *ngFor="let h of horas" [ngClass]="claseDif(h.diferencia)">{{ h.diferencia | number:'1.0-2' }}</td>
+            <td class="tcol" [ngClass]="claseDif(total('diferencia'))">{{ total('diferencia') | number:'1.0-1' }}</td>
+          </tr>
+          <tr>
+            <td class="rcol">CAMILLEROS A SUMAR</td>
+            <td *ngFor="let h of horas" [class.neg]="h.faltan > 0">{{ h.faltan || '' }}</td>
+            <td class="tcol"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="nota">
+      Requeridos = solicitudes × tiempo ÷ APP ({{ parametros?.app }}) ÷ minutos posibles ({{ parametros?.minutosHora }}).
+      Los actuales salen del <strong>{{ fuenteActual === 'plan' ? 'plan de turnos' : 'observado en la data' }}</strong>;
+      la diferencia en rojo es lo que falta. "Camilleros a sumar" redondea hacia arriba lo que falta en cada franja.
+      El total del día de los requeridos son horas-camillero.
+    </div>
+  </div>
+
+  <!-- Supuestos -->
+  <div class="panel">
+    <div class="panel-title">SUPUESTOS DEL CÁLCULO</div>
+    <div class="sup-grid" *ngIf="!modoPublico">
+      <div class="filtro slicer">
+        <label>SOLICITUDES POR HORA</label>
+        <ul class="opts">
+          <li *ngFor="let o of demandaOpts" (click)="setDemanda(o.v)">
+            <span class="chk" [class.on]="demanda === o.v"></span><span class="txt">{{ o.l }}</span>
+          </li>
+        </ul>
+      </div>
+      <div class="filtro slicer">
+        <label>TIEMPO DE EJECUCIÓN</label>
+        <ul class="opts">
+          <li *ngFor="let o of tiempoOpts" (click)="setTiempoModo(o.v)">
+            <span class="chk" [class.on]="tiempoModo === o.v"></span><span class="txt">{{ o.l }}</span>
+          </li>
+        </ul>
+        <div class="num" *ngIf="tiempoModo === 'manual'">
+          <input type="number" min="1" max="600" [(ngModel)]="tiempoManual" (ngModelChange)="cambioNumero()" /> min
+        </div>
+      </div>
+      <div class="filtro slicer">
+        <label>PUNTOS EXTREMOS DEL TIEMPO</label>
+        <ul class="opts">
+          <li *ngFor="let o of extremosOpts" (click)="setExtremos(o.v)">
+            <span class="chk" [class.on]="extremos === o.v"></span><span class="txt">{{ o.l }}</span>
+          </li>
+        </ul>
+      </div>
+      <div class="filtro">
+        <label>MINUTOS EFECTIVOS POR HORA</label>
+        <div class="num"><input type="number" min="1" max="60" [(ngModel)]="minutosHora" (ngModelChange)="cambioNumero()" /> de 60</div>
+        <span class="ayuda-txt">Menos de 60 si descuentas descansos y tiempos muertos.</span>
+      </div>
+      <div class="filtro">
+        <label>APP</label>
+        <div class="num"><input type="number" min="0.1" max="20" step="0.1" [(ngModel)]="app" (ngModelChange)="cambioNumero()" /></div>
+        <span class="ayuda-txt">Divide los minutos requeridos (fila APP del Excel, 1 por defecto).</span>
+      </div>
+      <div class="filtro slicer">
+        <label>CAMILLEROS ACTUALES</label>
+        <ul class="opts">
+          <li *ngFor="let o of fuenteOpts" (click)="setFuente(o.v)">
+            <span class="chk" [class.on]="fuenteActual === o.v"></span><span class="txt">{{ o.l }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="sup-leer" *ngIf="modoPublico && parametros">
+      Solicitudes: <b>{{ demandaLabel }}</b> · Tiempo: <b>{{ parametros.tiempoModo === 'manual' ? parametros.tiempoManual + ' min (manual)' : (parametros.tiempoModo === 'hora' ? 'medido por hora' : 'medido') }}</b>
+      · Minutos por hora: <b>{{ parametros.minutosHora }}</b> · APP: <b>{{ parametros.app }}</b>
+      · Actuales: <b>{{ parametros.fuente === 'plan' ? 'plan de turnos' : 'observado' }}</b>
+    </div>
+  </div>
+
+  <!-- Plan de turnos -->
+  <div class="panel">
+    <div class="panel-title">PLAN DE TURNOS</div>
+    <div class="turnos">
+      <table class="turnos-tabla" *ngIf="turnos.length">
+        <thead>
+          <tr><th>TURNO</th><th>DESDE</th><th>HASTA</th><th>HORAS</th><th>CAMILLEROS</th><th *ngIf="!modoPublico"></th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let t of turnos; let i = index">
+            <td>
+              <input *ngIf="!modoPublico" type="text" [(ngModel)]="t.Nombre" (ngModelChange)="cambioTurno()" placeholder="Ej: Turno día 7-19" />
+              <span *ngIf="modoPublico">{{ t.Nombre }}</span>
+            </td>
+            <td>
+              <select *ngIf="!modoPublico" [(ngModel)]="t.Inicio" (ngModelChange)="cambioTurno()">
+                <option *ngFor="let h of horas24" [ngValue]="h">{{ h }}:00</option>
+              </select>
+              <span *ngIf="modoPublico">{{ t.Inicio }}:00</span>
+            </td>
+            <td>
+              <select *ngIf="!modoPublico" [(ngModel)]="t.Fin" (ngModelChange)="cambioTurno()">
+                <option *ngFor="let h of horas24" [ngValue]="h">{{ h }}:00</option>
+              </select>
+              <span *ngIf="modoPublico">{{ t.Fin }}:00</span>
+            </td>
+            <td class="c">{{ duracion(t) }}<span class="nocturno" *ngIf="t.Fin <= t.Inicio && t.Fin !== t.Inicio"> (pasa la medianoche)</span></td>
+            <td class="c">
+              <input *ngIf="!modoPublico" class="cant" type="number" min="0" [(ngModel)]="t.Cantidad" (ngModelChange)="cambioTurno()" />
+              <span *ngIf="modoPublico">{{ t.Cantidad }}</span>
+            </td>
+            <td *ngIf="!modoPublico" class="c">
+              <button class="icon-btn" (click)="quitarTurno(i)" title="Quitar turno"><ion-icon name="trash-outline"></ion-icon></button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="empty" *ngIf="!turnos.length">Sin turnos en el plan.</div>
+
+      <div class="turnos-acciones" *ngIf="!modoPublico">
+        <button class="btn-sec" (click)="agregarTurno()"><ion-icon name="add-outline"></ion-icon> Agregar turno</button>
+        <span class="spacer"></span>
+        <span class="sin-guardar" *ngIf="turnosCambiados">Cambios sin guardar: el cálculo ya los usa (simulación).</span>
+        <button class="btn-sec" *ngIf="turnosCambiados" (click)="descartarTurnos()">Descartar</button>
+        <button class="btn-pri" [disabled]="!turnosCambiados || guardandoTurnos" (click)="guardarTurnos()">
+          <ion-icon name="save-outline"></ion-icon> Guardar plan
+        </button>
+      </div>
+    </div>
+    <div class="nota">
+      Cada turno cubre desde la hora de inicio hasta la hora de fin (7 a 19 = 12 franjas, de 7:00 a 18:59).
+      Si la hora de fin es menor que la de inicio, el turno pasa la medianoche. El plan guardado es de la clínica;
+      lo que cambies sin guardar sirve para simular.
+    </div>
+  </div>
+
+  <!-- Días analizados + meses -->
+  <div class="dos-col" *ngIf="dias.length">
+    <div class="panel">
+      <div class="panel-title">DÍAS ANALIZADOS</div>
+      <div class="cal">
+        <div class="cal-mes" *ngFor="let m of mesesDias">
+          <div class="cal-nombre">{{ nombreMes(m) }}</div>
+          <div class="cal-dias">
+            <span *ngFor="let d of diasDelMes(m)" class="cal-dia" [class.off]="!d.incluido" [class.fest]="d.festivo"
+              [title]="tituloDia(d)">
+              <small>{{ d.diaSemana.substring(0, 2) }}</small>{{ diaNum(d.fecha) }}
+            </span>
+          </div>
+        </div>
+        <div class="cal-ley">
+          <span><i class="cal-dia mini"></i> Incluido</span>
+          <span><i class="cal-dia mini off"></i> Excluido</span>
+          <span><i class="cal-dia mini fest"></i> Festivo</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">SERVICIOS POR MES</div>
+      <table class="meses-tabla" *ngIf="meses.length">
+        <thead><tr><th>MES</th><th>DÍAS</th><th>SERVICIOS</th><th>PROMEDIO / DÍA</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let m of meses">
+            <td class="mes">{{ m.label }}</td><td>{{ m.dias }}</td><td>{{ m.servicios | number }}</td><td>{{ m.promedioDia | number:'1.0-1' }}</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr><td class="mes">Promedio mensual</td><td></td><td>{{ promedioMensual | number:'1.0-0' }}</td><td></td></tr>
+        </tfoot>
+      </table>
+      <div class="nota">Solo cuenta los días que pasan el filtro. Un mes con pocos días analizados baja el promedio mensual.</div>
+    </div>
+  </div>
+
+  <div class="cam-loading" *ngIf="loading">
+    <ion-spinner></ion-spinner>
+  </div>
+
+</div>
