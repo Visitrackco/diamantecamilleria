@@ -124,13 +124,19 @@
         <div class="ay-formula ay-formula-z">
           <span class="op">z =</span>
           <div class="frac">
-            <span class="num">tiempo de respuesta − promedio</span>
+            <span class="num">tiempo de respuesta − promedio del motivo</span>
             <span class="bar"></span>
-            <span class="den">desviación estándar</span>
+            <span class="den">desviación estándar del motivo</span>
           </div>
           <span class="op eq">→</span>
           <span class="res">si z es menor a −3 o mayor a 3, el servicio no se cuenta</span>
         </div>
+
+        <p class="ay-sub" *ngIf="hayCifras && extremos.ejemploMotivo">
+          Cada motivo tiene su propio promedio y desviación. El dibujo y los ejemplos usan
+          <strong>{{ extremos.ejemploMotivo }}</strong>, el motivo con más servicios medidos; los demás
+          están en la tabla de abajo.
+        </p>
 
         <!-- Banda aceptada vs. colas descartadas -->
         <div class="ay-tl-wrap">
@@ -170,7 +176,7 @@
         <!-- Cifras de lo que hay en pantalla -->
         <div class="ay-cifras" *ngIf="hayCifras">
           <div class="ci">
-            <span class="k">Servicios medidos</span>
+            <span class="k">Servicios medidos (todos los motivos)</span>
             <span class="v">{{ extremos.medidos | number }}</span>
           </div>
           <div class="ci">
@@ -189,6 +195,28 @@
             <span class="k">Descartados</span>
             <span class="v">{{ extremos.excluidos | number }}</span>
           </div>
+        </div>
+
+        <!-- Limites de cada motivo -->
+        <div class="ay-lim-wrap" *ngIf="hayCifras && extremos.porMotivo?.length">
+          <table class="ay-lim">
+            <thead>
+              <tr>
+                <th>Motivo</th><th>Medidos</th><th>Promedio</th><th>Desviación</th>
+                <th>Se tiene en cuenta</th><th>Descartados</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of extremos.porMotivo">
+                <td class="mot">{{ m.motivo }}</td>
+                <td>{{ m.medidos | number }}</td>
+                <td>{{ m.promedio != null ? m.promedio + ' min' : '—' }}</td>
+                <td>{{ m.desviacion != null ? m.desviacion + ' min' : '—' }}</td>
+                <td>{{ m.limiteInf != null ? (m.limiteInf + ' a ' + m.limiteSup + ' min') : 'no aplica' }}</td>
+                <td [class.fuera]="m.excluidos > 0">{{ m.excluidos | number }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
         <p class="ay-nota-off" *ngIf="extremos && extremos.activo === false">
@@ -212,9 +240,12 @@
         </div>
 
         <ul class="ay-notas ay-notas-z">
-          <li>El promedio y la desviación se calculan con los servicios <strong>medidos</strong> del
-            rango y los filtros que estén puestos, así que cambian con cada consulta: al mover el
-            rango puede cambiar qué servicios quedan por fuera.</li>
+          <li>El promedio y la desviación se calculan <strong>por motivo</strong>, con los servicios
+            <strong>medidos</strong> de ese motivo en el rango y los filtros puestos. Así un motivo da
+            lo mismo con PRIORIDAD en “Todos” que en “Críticos”; al mover el rango sí puede cambiar
+            qué servicios quedan por fuera.</li>
+          <li>Un motivo con un solo servicio medido (o con todos los tiempos iguales) no tiene
+            dispersión: ahí no se descarta nada.</li>
           <li>Los servicios sin llegada a origen no tienen tiempo de respuesta, así que nunca se
             descartan por esta regla (tampoco entran en el porcentaje).</li>
           <li>Con el filtro <strong>PUNTOS EXTREMOS</strong> en “incluir todos” se ve el mismo

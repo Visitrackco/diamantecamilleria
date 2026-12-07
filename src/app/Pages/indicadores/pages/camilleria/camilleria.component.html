@@ -132,8 +132,9 @@
       <span class="kpi-nota" *ngIf="atipicos && atipicos.excluidos > 0"
         [class.clickable]="!modoPublico" (click)="verAyudaExtremos()"
         [title]="modoPublico
-          ? ('Tiempo de respuesta: promedio ' + atipicos.promedio + ' min · desviación ' + atipicos.desviacion
-             + ' min · se descarta lo que esté por fuera de ' + atipicos.limiteInf + ' a ' + atipicos.limiteSup + ' min')
+          ? ('Límites calculados por motivo. Ej. ' + atipicos.ejemploMotivo + ': promedio ' + atipicos.promedio
+             + ' min · desviación ' + atipicos.desviacion + ' min · se descarta lo que esté por fuera de '
+             + atipicos.limiteInf + ' a ' + atipicos.limiteSup + ' min')
           : 'Ver cómo se calculan los puntos extremos'">
         {{ atipicos.excluidos | number }} {{ atipicos.excluidos === 1 ? 'servicio excluido' : 'servicios excluidos' }}
         por tiempo atípico

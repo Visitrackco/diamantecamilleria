@@ -96,8 +96,9 @@ export class AyudaComponent {
     'Los motivos con ANS en 0 no se miden, porque no hay tiempo contra el cual comparar.';
   private static readonly N_ATIPICOS =
     'Los servicios excluidos por tiempo atípico salen de la cantidad, de la tabla y de la tendencia; '
-    + 'debajo de CANTIDAD DE SERVICIOS se indica cuántos fueron. El promedio y la desviación se recalculan con cada filtro, '
-    + 'así que al cambiar el rango puede cambiar qué servicios quedan por fuera.';
+    + 'debajo de CANTIDAD DE SERVICIOS se indica cuántos fueron. El promedio y la desviación se calculan por motivo '
+    + '(cada motivo con sus propios servicios), así que la fila de un motivo no cambia por filtrar PRIORIDAD u otros motivos; '
+    + 'sí puede cambiar al mover el rango de fechas, la unidad o las ubicaciones.';
 
   private get fichas(): { [k: string]: Ficha } {
     const A = AyudaComponent;
@@ -119,8 +120,8 @@ export class AyudaComponent {
           },
           {
             titulo: 'Se descartan los puntos extremos',
-            desc: 'Con los tiempos de respuesta del rango se saca el promedio y la desviación estándar. '
-              + 'Cada servicio se compara: (tiempo de respuesta − promedio) ÷ desviación estándar. '
+            desc: 'Con los tiempos de respuesta del rango se saca el promedio y la desviación estándar de CADA MOTIVO. '
+              + 'Cada servicio se compara con los de su motivo: (tiempo de respuesta − promedio del motivo) ÷ desviación del motivo. '
               + 'Si el resultado es menor a −3 o mayor a 3, el servicio no se tiene en cuenta en ninguna cifra de esta pantalla.'
           },
           {
