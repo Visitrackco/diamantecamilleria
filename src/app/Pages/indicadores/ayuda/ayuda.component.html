@@ -112,6 +112,22 @@
         </ol>
       </section>
 
+      <!-- Cada número de la pantalla con su fórmula (SUFICIENCIA) -->
+      <section class="ay-bloque" *ngIf="doc.formulas?.length">
+        <h3><ion-icon name="code-slash-outline"></ion-icon> Las fórmulas, una por una</h3>
+        <p class="ay-sub" *ngIf="doc.formulasIntro">{{ doc.formulasIntro }}</p>
+
+        <div class="ay-fgrupo" *ngFor="let g of doc.formulas">
+          <div class="ay-fgrupo-tit"><ion-icon [name]="g.icono"></ion-icon> {{ g.grupo }}</div>
+          <div class="ay-fitem" *ngFor="let f of g.items">
+            <span class="nombre">{{ f.nombre }}</span>
+            <code>{{ f.expr }}</code>
+            <span class="desc" *ngIf="f.desc">{{ f.desc }}</span>
+            <span class="ej" *ngIf="f.ej"><b>Ejemplo:</b> {{ f.ej }}</span>
+          </div>
+        </div>
+      </section>
+
       <!-- Puntos extremos: la regla, dibujada y con los numeros de la consulta actual -->
       <section class="ay-bloque" *ngIf="tieneExtremos" #secExtremos>
         <h3><ion-icon name="funnel-outline"></ion-icon> Los puntos extremos</h3>

@@ -6,6 +6,12 @@ interface Paso { titulo: string; desc: string; }
 // Un filtro de la pantalla y qué hace realmente contra los datos
 interface Filtro { nombre: string; campo: string; desc: string; }
 
+// Una fórmula de la pantalla: qué número calcula, la expresión, cómo leerla y un ejemplo
+interface Formula { nombre: string; expr: string; desc?: string; ej?: string; }
+
+// Fórmulas agrupadas por la parte de la pantalla donde aparecen
+interface GrupoFormulas { grupo: string; icono: string; items: Formula[]; }
+
 // Ficha de ayuda de una pantalla del dashboard
 interface Ficha {
   titulo: string;
@@ -17,6 +23,9 @@ interface Ficha {
   // Hito/tramo de la línea de tiempo que se resalta en el diagrama
   resalta: 'respuesta' | 'asignacion' | 'solicitud' | 'marcajes' | 'total';
   pasos: Paso[];
+  // Cada número de la pantalla con su fórmula (solo las pantallas que lo necesitan)
+  formulas?: GrupoFormulas[];
+  formulasIntro?: string;
   filtros: Filtro[];
   notas: string[];
 }
@@ -356,6 +365,193 @@ export class AyudaComponent {
           {
             titulo: 'Se comparan con los actuales',
             desc: 'Los actuales salen del plan de turnos (cada turno suma sus camilleros en las horas que cubre) o de lo observado: el promedio por día de camilleros distintos con asignaciones en esa hora.'
+          }
+        ],
+        formulasIntro: 'Cada número de la pantalla, con su fórmula. Los ejemplos siguen un mismo caso: 10 días analizados, una franja de 3 solicitudes promedio, 25 minutos por servicio, APP 1 y 60 minutos por hora.',
+        formulas: [
+          {
+            grupo: 'Primero, las palabras',
+            icono: 'book-outline',
+            items: [
+              {
+                nombre: 'Franja',
+                expr: 'una hora del día: de la hora en punto hasta el minuto 59 → 24 franjas (00-01 … 23-00)',
+                desc: 'Cada columna de la tabla es una franja. La franja 07-08 reúne todo lo que pasa entre las 7:00 y las 7:59. Todo el cálculo se hace franja por franja, porque la demanda de las 7 de la mañana no es la de las 3 de la madrugada.',
+                ej: 'Una solicitud hecha a las 7:42 cuenta en la franja 07-08.'
+              },
+              {
+                nombre: 'Camilleros requeridos de una franja',
+                expr: 'cuántas personas tendrían que estar trabajando toda esa hora para atender lo que llega',
+                desc: 'Puede dar decimales: 1,25 quiere decir una persona la hora completa y una cuarta parte de la hora de otra.'
+              },
+              {
+                nombre: 'Hora-camillero',
+                expr: '1 camillero trabajando 1 hora = 1 hora-camillero',
+                desc: 'Sirve para sumar el día completo: 2 camilleros en 07-08 y 3 en 08-09 son 5 horas-camillero. No son 5 personas.',
+                ej: 'Un turno de 12 horas con 1 camillero aporta 12 horas-camillero al día.'
+              },
+              {
+                nombre: 'Demanda usada',
+                expr: 'el número de solicitudes por franja con el que se dimensiona (promedio, P75, P90 o día más pesado)',
+                desc: 'Se elige en SUPUESTOS → SOLICITUDES POR HORA. Con el promedio, la mitad de los días se queda corto; con el P90, solo 1 de cada 10.'
+              }
+            ]
+          },
+          {
+            grupo: 'Demanda: solicitudes por hora',
+            icono: 'people-outline',
+            items: [
+              {
+                nombre: 'Días analizados',
+                expr: 'días del rango que pasan DÍAS DE LA SEMANA y FESTIVOS',
+                desc: 'Es el divisor de todos los promedios (N). Un día analizado sin solicitudes en una franja cuenta como 0 en esa franja.',
+                ej: 'Rango de 14 días sin domingos ni festivos → 10 días analizados.'
+              },
+              {
+                nombre: '# Solicitudes x hora (promedio)',
+                expr: 'solicitudes de la franja en los días analizados ÷ días analizados',
+                desc: 'La franja sale de la hora de la solicitud (hora de Bogotá).',
+                ej: '30 solicitudes entre las 07:00 y las 07:59 en 10 días → 30 ÷ 10 = 3,0.'
+              },
+              {
+                nombre: 'Percentil 75 y percentil 90',
+                expr: 'posición = (días analizados − 1) × 0,75 (o 0,90) → se interpola entre los dos valores vecinos',
+                desc: 'Se ordenan de menor a mayor las solicitudes de la franja en cada día (con los ceros) y se toma el valor en esa posición. Es la función PERCENTIL.INC de Excel.',
+                ej: '10 días, P90: posición (10 − 1) × 0,9 = 8,1 → valor 9.º + 0,1 × (valor 10.º − valor 9.º).'
+              },
+              {
+                nombre: 'Día más pesado',
+                expr: 'máximo de solicitudes que tuvo la franja en un solo día',
+                ej: 'Si el día con más solicitudes de 07-08 tuvo 7, la demanda usada es 7.'
+              }
+            ]
+          },
+          {
+            grupo: 'Tiempo de ejecución',
+            icono: 'time-outline',
+            items: [
+              {
+                nombre: 'Tiempo solicitud → destino',
+                expr: 'promedio de (llegada a destino − hora de la solicitud), en minutos',
+                desc: 'Solo entran los servicios que marcaron llegada a destino y con tiempo de 0 minutos o más. “General”: un único promedio para todas las franjas. “Por hora”: el promedio de cada franja, si tiene 5 o más servicios medidos; si tiene menos, usa el general. “Manual”: el valor escrito.',
+                ej: 'Tres servicios de 20, 25 y 30 min → (20 + 25 + 30) ÷ 3 = 25 min.'
+              },
+              {
+                nombre: 'Puntos extremos del tiempo',
+                expr: 'z = (tiempo − promedio) ÷ desviación estándar  →  si z < −3 o z > 3, el servicio no se usa',
+                desc: 'Los límites aceptados van de promedio − 3 × desviación a promedio + 3 × desviación. Aquí se calculan con todos los servicios medidos juntos (no por motivo). Solo afectan el tiempo: las solicitudes se cuentan todas.',
+                ej: 'Promedio 25 min y desviación 10 → límite superior 25 + 3 × 10 = 55 min; un servicio de 180 min (z = 15,5) queda fuera.'
+              }
+            ]
+          },
+          {
+            grupo: 'Camilleros requeridos',
+            icono: 'calculator-outline',
+            items: [
+              {
+                nombre: 'Minutos requeridos',
+                expr: 'solicitudes usadas × tiempo ÷ APP',
+                desc: 'Minutos de trabajo que pide la franja. APP divide ese trabajo (1 por defecto, como en el Excel).',
+                ej: '3 × 25 ÷ 1 = 75 minutos.'
+              },
+              {
+                nombre: '# Camilleros requeridos',
+                expr: 'minutos requeridos ÷ minutos posibles por hora',
+                desc: 'Minutos posibles = MINUTOS EFECTIVOS POR HORA (60, o menos si se descuentan descansos y tiempos muertos).',
+                ej: '75 ÷ 60 = 1,25 camilleros. Con 50 minutos efectivos: 75 ÷ 50 = 1,5.'
+              }
+            ]
+          },
+          {
+            grupo: 'Camilleros actuales',
+            icono: 'person-outline',
+            items: [
+              {
+                nombre: '# Camilleros plan de turnos',
+                expr: 'suma de los camilleros de cada turno que cubre la franja',
+                desc: 'Un turno cubre desde su hora de inicio hasta antes de su hora de fin: 7-19 cubre las franjas 07-08 a 18-19. Si el fin es menor o igual al inicio, pasa la medianoche (19-7 cubre 19-20 a 06-07).',
+                ej: 'Turno 7-19 con 1 camillero y turno 7-13 con 1 → la franja 07-08 tiene 2; la 14-15 tiene 1.'
+              },
+              {
+                nombre: '# Camilleros observados',
+                expr: 'Σ (camilleros distintos con asignaciones en la franja, cada día) ÷ días analizados',
+                desc: 'La franja sale de la hora en que se asignó la solicitud. Cuenta trabajo asignado, no presencia.',
+                ej: '10 días con 2, 1, 2, 2, 1, 2, 2, 1, 2, 2 camilleros → 17 ÷ 10 = 1,7.'
+              }
+            ]
+          },
+          {
+            grupo: 'Resultado por franja',
+            icono: 'swap-vertical-outline',
+            items: [
+              {
+                nombre: 'Diferencia (actuales − requeridos)',
+                expr: 'camilleros actuales − camilleros requeridos',
+                desc: 'Negativa (en rojo) = faltan camilleros; positiva = sobran. Actuales es el plan o lo observado, según CAMILLEROS ACTUALES.',
+                ej: 'Plan de 1 camillero: 1 − 1,25 = −0,25.'
+              },
+              {
+                nombre: 'Camilleros a sumar',
+                expr: 'redondeo hacia arriba de (requeridos − actuales); 0 si no falta nadie',
+                desc: 'Personas enteras que habría que agregar en la franja para cubrirla.',
+                ej: 'Faltan 0,25 → hay que sumar 1. Faltan 1,2 → hay que sumar 2.'
+              }
+            ]
+          },
+          {
+            grupo: 'Indicadores de arriba (KPI)',
+            icono: 'stats-chart-outline',
+            items: [
+              {
+                nombre: 'Días analizados',
+                expr: 'días del rango que pasan los filtros DÍAS DE LA SEMANA y FESTIVOS',
+                desc: 'Debajo: cuántos días tiene el rango completo y cuántos de sus festivos quedaron dentro.',
+                ej: 'Del 1 al 31 de marzo sin domingos → 26 de 31 días; si un festivo cae lunes y se excluyen festivos → 25.'
+              },
+              {
+                nombre: 'Solicitudes promedio / día',
+                expr: 'suma de las 24 franjas de # solicitudes x hora (promedio)',
+                desc: 'Debajo: el total de solicitudes del rango y la proyección mensual = solicitudes promedio / día × 30.',
+                ej: '40 solicitudes promedio al día → 40 × 30 = 1.200 al mes.'
+              },
+              {
+                nombre: 'Tiempo solicitud → destino',
+                expr: 'el tiempo general (sin puntos extremos), o el manual',
+                desc: 'Debajo: cuántos servicios se midieron y cuántos extremos se dejaron fuera.'
+              },
+              {
+                nombre: 'Pico de requeridos',
+                expr: 'la franja con el mayor # camilleros requeridos',
+                ej: 'Si 09-10 pide 3,4 y ninguna otra pide más, el pico es 3,4 en la franja 09-10.'
+              },
+              {
+                nombre: 'Horas-camillero / día',
+                expr: 'disponibles = Σ actuales de las 24 franjas  ·  requeridas = Σ requeridos de las 24 franjas',
+                desc: 'Un camillero durante una hora es una hora-camillero. “Faltan” suma solo lo que falta en cada franja con déficit: lo que sobra en otra franja no lo compensa, porque la misma persona no puede estar a las 9 y a las 3 a la vez.',
+                ej: 'Franja A faltan 0,5 y franja B sobran 2 → faltan 0,5 (no −1,5).'
+              },
+              {
+                nombre: 'Franjas con déficit',
+                expr: 'número de franjas con diferencia menor a 0 (de 24)',
+                desc: 'Debajo: el mayor número de camilleros a sumar en una sola franja.'
+              }
+            ]
+          },
+          {
+            grupo: 'Servicios por mes',
+            icono: 'calendar-outline',
+            items: [
+              {
+                nombre: 'Promedio / día del mes',
+                expr: 'servicios del mes ÷ días analizados de ese mes',
+                ej: '620 servicios en 20 días analizados → 31,0 por día.'
+              },
+              {
+                nombre: 'Promedio mensual',
+                expr: 'suma de los servicios de cada mes ÷ número de meses',
+                desc: 'Un mes con pocos días analizados (o incompleto) baja este promedio.'
+              }
+            ]
           }
         ],
         filtros: [

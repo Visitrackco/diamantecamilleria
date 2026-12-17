@@ -6,7 +6,156 @@ $border: #e5e7eb;
 $rojo: #b91c1c;
 $verde: #15803d;
 
+$diamante: #0e3651;
+$morado: #7c3aed;
+
 .fecha-filtro .rango { flex-wrap: nowrap; }
+
+/* Filtros en cuadrícula: dos filas parejas en escritorio.
+   Fila 1 = CUÁNDO (fecha, días, festivos). Fila 2 = QUÉ (motivos, origen/destino, tipo).
+   En pantalla angosta los filtros van en el panel lateral y esto no aplica. */
+@media (min-width: 901px) {
+  .suf .cam-top {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 12px;
+
+    .filtro, .par-ubic { min-width: 0; }
+    .f-fecha { grid-column: span 4; }
+    .f-dias { grid-column: span 5; }
+    .f-festivos { grid-column: span 3; }
+    .f-motivos { grid-column: span 3; }
+    .f-ubic { grid-column: span 6; }
+    .f-tipo { grid-column: span 3; }
+    .f-aplicar { grid-column: 1 / -1; }
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1279px) {
+  .suf .cam-top {
+    .f-fecha { grid-column: span 5; }
+    .f-dias { grid-column: span 7; }
+    .f-festivos { grid-column: span 6; }
+    .f-motivos { grid-column: span 6; }
+    .f-ubic { grid-column: span 8; }
+    .f-tipo { grid-column: span 4; }
+  }
+}
+
+.filtro-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+
+.link-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 6px; border: none; border-radius: 5px; background: transparent; cursor: pointer;
+  font-size: 11px; font-weight: 700; color: $morado; white-space: nowrap;
+  ion-icon { font-size: 14px; }
+  &:hover { background: rgba(124, 58, 237, .08); }
+}
+
+/* Selector de una sola opción (festivos, tipo): botones pegados, uno activo */
+.seg {
+  display: flex; gap: 4px; flex-wrap: wrap;
+  button {
+    flex: 1 1 0; min-width: 0; padding: 7px 8px; cursor: pointer;
+    border: 1.5px solid #dcc3a0; border-radius: 6px; background: #fff;
+    font-size: 12px; font-weight: 700; color: #6b7280; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+    &.on { background: $orange; border-color: $orange; color: #fff; }
+    &:hover:not(.on) { border-color: $orange; color: $orange; }
+  }
+  &.seg-col { flex-direction: column; flex-wrap: nowrap; button { flex: 0 0 auto; text-align: left; } }
+}
+
+.fest-resumen {
+  align-self: flex-start; max-width: 100%;
+  padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid #ddd6fe; background: #f5f3ff; color: #5b21b6;
+  font-size: 11px; font-weight: 700; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  &:hover { border-color: $morado; }
+  &.vacio { background: #fff; border-color: #e5e7eb; color: #6b7280; }
+}
+
+/* Ventana de festivos */
+.fe-backdrop {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(8, 25, 40, .55);
+}
+.fe-modal {
+  display: flex; flex-direction: column; width: 100%; max-width: 640px; max-height: 90vh;
+  overflow: hidden; border-radius: 14px; background: #fff;
+  box-shadow: 0 30px 70px rgba(8, 25, 40, .35);
+}
+.fe-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 16px 20px; background: linear-gradient(135deg, $diamante, #17527a); color: #fff;
+  .fe-eyebrow { display: block; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; opacity: .7; }
+  h2 { margin: 2px 0 0; font-size: 17px; font-weight: 800; }
+}
+.fe-close {
+  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px;
+  border: none; border-radius: 8px; background: rgba(255, 255, 255, .15); color: #fff; cursor: pointer;
+  ion-icon { font-size: 20px; }
+  &:hover { background: rgba(255, 255, 255, .28); }
+}
+.fe-bar {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 12px 20px; border-bottom: 1px solid $border; background: #fbfcfd;
+}
+.fe-anio {
+  display: inline-flex; align-items: center; gap: 4px;
+  span { min-width: 52px; text-align: center; font-size: 16px; font-weight: 800; color: #111827; }
+  button {
+    display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; color: #475569; cursor: pointer;
+    &:hover { border-color: $diamante; color: $diamante; }
+  }
+}
+.fe-info { font-size: 12px; color: #475569; b { color: #111827; } }
+.fe-body { overflow-y: auto; padding: 4px 20px 8px; }
+.fe-tabla {
+  border-collapse: collapse; width: 100%; font-size: 12px;
+  th {
+    position: sticky; top: 0; background: #fff; text-align: left;
+    font-size: 10.5px; font-weight: 800; color: #64748b; letter-spacing: .3px;
+    padding: 10px 8px 6px; border-bottom: 1px solid $border;
+  }
+  td { padding: 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  tr.fuera td { color: #94a3b8; }
+  tr.fuera .fe-nombre { color: #64748b; }
+}
+.fe-fecha { white-space: nowrap; width: 96px; }
+.fe-num { display: block; font-size: 13px; font-weight: 800; color: #111827; }
+tr.fuera .fe-num { color: #94a3b8; }
+.fe-dia { display: block; font-size: 11px; color: #64748b; text-transform: capitalize; }
+.fe-nombre { display: block; font-weight: 700; color: #111827; }
+.fe-nota { display: block; font-size: 11px; color: #94a3b8; }
+.fe-tag {
+  display: inline-block; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  font-size: 11px; font-weight: 700;
+  &.entra { background: #f0fdf4; color: $verde; border: 1px solid #bbf7d0; }
+  &.excluido { background: #fef2f2; color: $rojo; border: 1px solid #fecaca; }
+  &.dia-off { background: #fff7ed; color: $orange; border: 1px solid #fed7aa; }
+  &.fuera { background: #f8fafc; color: #94a3b8; border: 1px solid $border; }
+}
+.fe-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 20px; border-top: 1px solid $border; background: #fbfcfd;
+  .fe-ley { font-size: 11px; color: #64748b; }
+}
+.fe-ok {
+  flex-shrink: 0; padding: 9px 22px; border: none; border-radius: 8px;
+  background: $diamante; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+  &:hover { background: #1d6fa5; }
+}
+@media (max-width: 640px) {
+  .fe-backdrop { padding: 0; }
+  .fe-modal { max-width: none; max-height: 100vh; height: 100vh; border-radius: 0; }
+  .fe-foot { flex-direction: column; align-items: stretch; }
+}
 
 /* Días de la semana */
 .dias-filtro {
@@ -158,4 +307,178 @@ $verde: #15803d;
 @media (max-width: 640px) {
   .dias-filtro { flex: 1 1 100%; min-width: 0; }
   .fecha-filtro .rango { flex-wrap: wrap; }
+}
+
+/* ===== Aplicar filtros ===== */
+.f-aplicar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  flex: 1 1 100%;
+  padding: 10px 14px;
+  border: 1px dashed transparent;
+  border-radius: 10px;
+  transition: background .2s, border-color .2s;
+
+  &.pend {
+    background: #fff7ed;
+    border-color: #fdba74;
+  }
+
+  .ap-estado {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-right: auto;
+    font-size: 12px; font-weight: 700; color: $orange;
+
+    ion-icon { font-size: 9px; animation: ap-latido 1.2s ease-in-out infinite; }
+
+    &.ok {
+      color: #64748b; font-weight: 600;
+      ion-icon { font-size: 15px; color: $verde; animation: none; }
+    }
+  }
+}
+
+.btn-aplicar {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 22px;
+  border: none; border-radius: 9px;
+  background: linear-gradient(135deg, #ea580c, $orange);
+  color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .3px;
+  box-shadow: 0 4px 12px rgba(194, 65, 12, .28);
+  cursor: pointer;
+  transition: transform .12s, box-shadow .12s, opacity .12s;
+
+  ion-icon { font-size: 17px; }
+
+  &:hover:not([disabled]) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(194, 65, 12, .35); }
+  &:active:not([disabled]) { transform: none; }
+  &[disabled] { opacity: .7; cursor: progress; }
+}
+
+.f-aplicar.pend .btn-aplicar { animation: ap-pulso 1.8s ease-out infinite; }
+
+/* Recordatorio flotante (para cuando se cambian supuestos o turnos abajo) */
+.ap-flotante {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 20px;
+  border: none; border-radius: 999px;
+  background: $diamante;
+  color: #fff; font-size: 13px; font-weight: 600;
+  box-shadow: 0 10px 28px rgba(14, 54, 81, .35);
+  cursor: pointer;
+  animation: ap-sube .25s ease-out;
+
+  ion-icon { font-size: 17px; color: #fdba74; }
+  b { color: #fdba74; font-weight: 800; }
+  &:hover { background: #17527a; }
+}
+
+/* ===== Carga ===== */
+.suf-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: rgba(248, 250, 252, .72);
+  backdrop-filter: blur(2px);
+  animation: sl-fade .2s ease-out;
+}
+
+.sl-barra {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  background: rgba(194, 65, 12, .15);
+
+  span {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 35%;
+    background: linear-gradient(90deg, transparent, $orange, #f97316, transparent);
+    animation: sl-barra 1.1s ease-in-out infinite;
+  }
+}
+
+.sl-card {
+  position: sticky;
+  top: 34vh;
+  margin-top: 18vh;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid $border;
+  box-shadow: 0 18px 40px rgba(14, 54, 81, .18);
+  max-width: calc(100% - 32px);
+}
+
+.sl-anillo {
+  position: relative;
+  width: 52px; height: 52px;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: $filtro-bg;
+
+  ion-icon { font-size: 22px; color: $orange; }
+
+  .sl-giro {
+    position: absolute; inset: -3px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: $orange;
+    border-right-color: #fdba74;
+    animation: sl-gira .8s linear infinite;
+  }
+}
+
+.sl-txt {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0;
+
+  strong { font-size: 14px; color: $diamante; }
+  span { font-size: 12px; color: #64748b; }
+}
+
+.sl-pasos {
+  display: flex; gap: 5px; margin-top: 4px;
+
+  i {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: $orange;
+    animation: sl-punto 1s ease-in-out infinite;
+    &:nth-child(2) { animation-delay: .15s; }
+    &:nth-child(3) { animation-delay: .3s; }
+  }
+}
+
+@keyframes sl-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sl-gira { to { transform: rotate(360deg); } }
+@keyframes sl-barra { from { left: -35%; } to { left: 100%; } }
+@keyframes sl-punto { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes ap-latido { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes ap-pulso {
+  0% { box-shadow: 0 4px 12px rgba(194, 65, 12, .28), 0 0 0 0 rgba(234, 88, 12, .45); }
+  70% { box-shadow: 0 4px 12px rgba(194, 65, 12, .28), 0 0 0 12px rgba(234, 88, 12, 0); }
+  100% { box-shadow: 0 4px 12px rgba(194, 65, 12, .28), 0 0 0 0 rgba(234, 88, 12, 0); }
+}
+@keyframes ap-sube { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+@media (max-width: 640px) {
+  .f-aplicar { flex-direction: column; align-items: stretch; }
+  .f-aplicar .ap-estado { margin-right: 0; }
+  .btn-aplicar { justify-content: center; }
+  .ap-flotante { bottom: 14px; font-size: 12px; }
 }

@@ -23,18 +23,18 @@
   <div class="cam-top">
     <app-bi-filtros *ngIf="!modoPublico">
 
-      <div class="filtro fecha-filtro">
+      <div class="filtro fecha-filtro f-fecha">
         <label>FECHA</label>
         <div class="rango">
           <mat-form-field class="fecha-field" (click)="pDesde.open()">
             <mat-label>Desde</mat-label>
-            <input matInput [matDatepicker]="pDesde" [(ngModel)]="desde" (dateChange)="aplicar()" readonly />
+            <input matInput [matDatepicker]="pDesde" [(ngModel)]="desde" (dateChange)="cambioFecha()" readonly />
             <mat-datepicker-toggle matIconSuffix [for]="pDesde"></mat-datepicker-toggle>
             <mat-datepicker #pDesde></mat-datepicker>
           </mat-form-field>
           <mat-form-field class="fecha-field" (click)="pHasta.open()">
             <mat-label>Hasta</mat-label>
-            <input matInput [matDatepicker]="pHasta" [(ngModel)]="hasta" (dateChange)="aplicar()" readonly />
+            <input matInput [matDatepicker]="pHasta" [(ngModel)]="hasta" (dateChange)="cambioFecha()" readonly />
             <mat-datepicker-toggle matIconSuffix [for]="pHasta"></mat-datepicker-toggle>
             <mat-datepicker #pHasta></mat-datepicker>
           </mat-form-field>
@@ -42,7 +42,7 @@
       </div>
 
       <!-- Días de la semana: se marcan los que entran -->
-      <div class="filtro dias-filtro">
+      <div class="filtro dias-filtro f-dias">
         <label>DÍAS DE LA SEMANA</label>
         <div class="dias-chips">
           <button *ngFor="let d of diasOpts" class="dchip" [class.on]="diaOn(d.v)" [class.finde]="d.v === 0 || d.v === 6"
@@ -55,16 +55,23 @@
         </div>
       </div>
 
-      <div class="filtro slicer">
-        <label>FESTIVOS (COLOMBIA)</label>
-        <ul class="opts">
-          <li *ngFor="let o of festivosOpts" (click)="setFestivos(o.v)">
-            <span class="chk" [class.on]="festivos === o.v"></span><span class="txt">{{ o.l }}</span>
-          </li>
-        </ul>
+      <div class="filtro f-festivos">
+        <div class="filtro-head">
+          <label>FESTIVOS (COLOMBIA)</label>
+          <button class="link-btn" type="button" (click)="abrirFestivos()" title="Ver el calendario de festivos">
+            <ion-icon name="calendar-outline"></ion-icon><span>Ver festivos</span>
+          </button>
+        </div>
+        <div class="seg" role="radiogroup">
+          <button *ngFor="let o of festivosOpts" type="button" role="radio" [attr.aria-checked]="festivos === o.v"
+            [class.on]="festivos === o.v" (click)="setFestivos(o.v)">{{ o.l }}</button>
+        </div>
+        <button class="fest-resumen" type="button" [class.vacio]="!festivosRango.length" (click)="abrirFestivos()">
+          {{ festivosResumen }}
+        </button>
       </div>
 
-      <div class="filtro filtro-ubic">
+      <div class="filtro filtro-ubic f-motivos">
         <label>MOTIVOS</label>
         <mat-form-field class="multi-field">
           <mat-select [ngModel]="motivosSel" (selectionChange)="setMotivos($event.value)" (closed)="motivoSearch = ''"
@@ -79,7 +86,7 @@
         </mat-form-field>
       </div>
 
-      <div class="par-ubic">
+      <div class="par-ubic f-ubic">
         <div class="filtro filtro-ubic">
           <label>ORIGEN</label>
           <app-bi-ubicacion-select [seleccion]="origenes" (seleccionChange)="setOrigenes($event)"
@@ -92,13 +99,26 @@
         </div>
       </div>
 
-      <div class="filtro slicer">
-        <label>TIPO</label>
-        <ul class="opts">
-          <li *ngFor="let o of tipoOpts" (click)="setTipo(o.v)">
-            <span class="chk" [class.on]="tipo === o.v"></span><span class="txt">{{ o.l }}</span>
-          </li>
-        </ul>
+      <div class="filtro f-tipo">
+        <label>TIPO DE SERVICIO</label>
+        <div class="seg seg-col" role="radiogroup">
+          <button *ngFor="let o of tipoOpts" type="button" role="radio" [attr.aria-checked]="tipo === o.v"
+            [class.on]="tipo === o.v" (click)="setTipo(o.v)">{{ o.l }}</button>
+        </div>
+      </div>
+
+      <!-- Los filtros no consultan solos: se configuran y se aplican aquí -->
+      <div class="f-aplicar" [class.pend]="pendiente">
+        <span class="ap-estado" *ngIf="pendiente">
+          <ion-icon name="ellipse"></ion-icon> Hay cambios sin aplicar
+        </span>
+        <span class="ap-estado ok" *ngIf="!pendiente && !loading && resumen">
+          <ion-icon name="checkmark-circle-outline"></ion-icon> El reporte está al día con los filtros
+        </span>
+        <button type="button" class="btn-aplicar" (click)="aplicar()" [disabled]="loading">
+          <ion-icon [name]="loading ? 'hourglass-outline' : 'search-outline'"></ion-icon>
+          <span>{{ loading ? 'Consultando…' : 'Aplicar filtros' }}</span>
+        </button>
       </div>
     </app-bi-filtros>
   </div>
@@ -388,8 +408,81 @@
     </div>
   </div>
 
-  <div class="cam-loading" *ngIf="loading">
-    <ion-spinner></ion-spinner>
+  <!-- Aviso de carga: barra arriba y tarjeta que sigue al usuario al hacer scroll -->
+  <div class="suf-loading" *ngIf="loading" role="status" aria-live="polite">
+    <div class="sl-barra"><span></span></div>
+    <div class="sl-card">
+      <div class="sl-anillo">
+        <span class="sl-giro"></span>
+        <ion-icon name="people-outline"></ion-icon>
+      </div>
+      <div class="sl-txt">
+        <strong>Calculando la suficiencia…</strong>
+        <span>{{ cargaInfo }}</span>
+        <div class="sl-pasos">
+          <i></i><i></i><i></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recordatorio flotante: cambios hechos (filtros, supuestos o turnos) sin aplicar -->
+  <button type="button" class="ap-flotante" *ngIf="pendiente && !loading" (click)="aplicar()">
+    <ion-icon name="refresh-outline"></ion-icon>
+    <span>Hay cambios sin aplicar · <b>Aplicar</b></span>
+  </button>
+
+  <!-- Ventana: festivos de Colombia del año, y si entran o no en el cálculo actual -->
+  <div class="fe-backdrop" *ngIf="festivosAbierto" (click)="cerrarFestivos()">
+    <div class="fe-modal" role="dialog" aria-label="Festivos de Colombia" (click)="$event.stopPropagation()">
+      <header class="fe-head">
+        <div>
+          <span class="fe-eyebrow">Calendario</span>
+          <h2>Festivos de Colombia</h2>
+        </div>
+        <button class="fe-close" type="button" (click)="cerrarFestivos()" title="Cerrar">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </header>
+
+      <div class="fe-bar">
+        <div class="fe-anio">
+          <button type="button" (click)="moverAnio(-1)" title="Año anterior"><ion-icon name="chevron-back-outline"></ion-icon></button>
+          <span>{{ festivosAnio }}</span>
+          <button type="button" (click)="moverAnio(1)" title="Año siguiente"><ion-icon name="chevron-forward-outline"></ion-icon></button>
+        </div>
+        <div class="fe-info">
+          <b>{{ filasFestivos.length }}</b> festivos en {{ festivosAnio }} ·
+          <b>{{ festivosAnioEnRango }}</b> dentro del rango {{ desde | date:'dd/MM/yyyy' }} a {{ hasta | date:'dd/MM/yyyy' }}
+        </div>
+      </div>
+
+      <div class="fe-body">
+        <table class="fe-tabla">
+          <thead>
+            <tr><th>FECHA</th><th>FESTIVO</th><th>EN ESTE REPORTE</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let f of filasFestivos" [class.fuera]="f.estado === 'fuera'">
+              <td class="fe-fecha">
+                <span class="fe-num">{{ f.corta }}</span>
+                <span class="fe-dia">{{ f.dia }}</span>
+              </td>
+              <td>
+                <span class="fe-nombre">{{ f.nombre }}</span>
+                <span class="fe-nota">{{ f.nota }}</span>
+              </td>
+              <td><span class="fe-tag" [ngClass]="f.estado">{{ f.estadoTxt }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="fe-foot">
+        <span class="fe-ley">Ley 51 de 1983 (Ley Emiliani). La opción de festivos se aplica a los días que están dentro del rango.</span>
+        <button class="fe-ok" type="button" (click)="cerrarFestivos()">Entendido</button>
+      </footer>
+    </div>
   </div>
 
 </div>

@@ -6,6 +6,16 @@ import * as moment from 'moment-timezone';
 import * as XLSX from 'xlsx';
 import { DashboardFiltrosService } from '../../dashboard-filtros.service';
 import { CompartirService } from '../../compartir.service';
+import { Festivo, festivosDelAnio, festivosEntre, fechaLegible } from '../../festivos-co';
+
+// Fila de la ventana de festivos: el festivo y si entra o no en el cálculo actual.
+interface FilaFestivo extends Festivo {
+  dia: string;
+  corta: string;
+  nota: string;
+  estado: 'entra' | 'excluido' | 'dia-off' | 'fuera';
+  estadoTxt: string;
+}
 
 // Un turno del plan (las filas "CAMILLERO 7-19 (12)" del Excel de suficiencia).
 // Inicio/Fin son horas enteras; Fin <= Inicio = turno que pasa la medianoche.
@@ -47,15 +57,21 @@ export class SuficienciaComponent implements OnInit, OnChanges {
     { v: 5, l: 'VIE' }, { v: 6, l: 'SÁB' }, { v: 0, l: 'DOM' }
   ];
   festivosOpts = [
-    { v: 'incluir', l: 'INCLUIR FESTIVOS' },
-    { v: 'excluir', l: 'EXCLUIR FESTIVOS' },
-    { v: 'solo', l: 'SOLO FESTIVOS' }
+    { v: 'incluir', l: 'Incluir' },
+    { v: 'excluir', l: 'Excluir' },
+    { v: 'solo', l: 'Solo festivos' }
   ];
   tipoOpts = [
-    { v: 'camilleria', l: 'CAMILLERÍA' },
-    { v: 'admin', l: 'ADMINISTRATIVAS' },
-    { v: 'todos', l: 'TODOS' }
+    { v: 'camilleria', l: 'Camillería' },
+    { v: 'admin', l: 'Administrativas' },
+    { v: 'todos', l: 'Todos' }
   ];
+
+  // ---- Festivos: los del rango (tarjeta) y la ventana con el calendario del año ----
+  festivosRango: Festivo[] = [];
+  festivosAbierto = false;
+  festivosAnio = new Date().getFullYear();
+  filasFestivos: FilaFestivo[] = [];
   motivos: any[] = [];
 
   // ---- Supuestos del cálculo (las celdas fijas del Excel) ----
@@ -104,7 +120,10 @@ export class SuficienciaComponent implements OnInit, OnChanges {
   parametros: any = null;
   chart: any = null;
 
-  private tRecarga: any = null;
+  // Firma de la última consulta hecha (para saber si hay cambios sin aplicar)
+  private consultado = '';
+  // Rango y días de la consulta en curso, para el aviso de carga
+  cargaInfo = '';
 
   constructor(
     private api: ApiService,
@@ -167,20 +186,84 @@ export class SuficienciaComponent implements OnInit, OnChanges {
     const i = this.diasSemana.indexOf(v);
     if (i >= 0) this.diasSemana.splice(i, 1);
     else this.diasSemana.push(v);
-    this.recargarPronto();
   }
 
   // Atajos de la semana
   setSemana(dias: number[]) {
     this.diasSemana = [...dias];
-    this.recargarPronto();
   }
 
-  setFestivos(v: string) { this.festivos = v; this.cargar(); }
-  setTipo(v: string) { this.tipo = v; this.cargar(); }
-  setOrigenes(v: string[]) { this.origenes = v; this.cargar(); }
-  setDestinos(v: string[]) { this.destinos = v; this.cargar(); }
-  setMotivos(v: string[]) { this.motivosSel = v || []; this.cargar(); }
+  setFestivos(v: string) {
+    this.festivos = v;
+    if (this.festivosAbierto) this.armarFilasFestivos();
+  }
+
+  // ---------------- Festivos ----------------
+
+  private isoDia(d: Date): string {
+    return d ? moment(d).format('YYYY-MM-DD') : '';
+  }
+
+  private actualizarFestivosRango() {
+    this.festivosRango = festivosEntre(this.isoDia(this.desde), this.isoDia(this.hasta));
+  }
+
+  get festivosResumen(): string {
+    const n = this.festivosRango.length;
+    if (!n) return 'Sin festivos en el rango';
+    if (n === 1) {
+      const f = fechaLegible(this.festivosRango[0].fecha);
+      return '1 festivo en el rango: ' + f.corta + ' · ' + this.festivosRango[0].nombre;
+    }
+    return n + ' festivos en el rango';
+  }
+
+  abrirFestivos() {
+    // Abre en el año del rango; si el rango cruza años, en el primero.
+    this.festivosAnio = this.desde ? this.desde.getFullYear() : new Date().getFullYear();
+    this.armarFilasFestivos();
+    this.festivosAbierto = true;
+  }
+
+  cerrarFestivos() { this.festivosAbierto = false; }
+
+  moverAnio(n: number) {
+    this.festivosAnio += n;
+    this.armarFilasFestivos();
+  }
+
+  private armarFilasFestivos() {
+    const desde = this.isoDia(this.desde);
+    const hasta = this.isoDia(this.hasta);
+    this.filasFestivos = festivosDelAnio(this.festivosAnio).map((f) => {
+      const leg = fechaLegible(f.fecha);
+      const dow = new Date(f.fecha + 'T00:00:00Z').getUTCDay();
+      let estado: FilaFestivo['estado'];
+      let estadoTxt: string;
+      if (!desde || !hasta || f.fecha < desde || f.fecha > hasta) {
+        estado = 'fuera'; estadoTxt = 'Fuera del rango';
+      } else if (!this.diaOn(dow)) {
+        estado = 'dia-off'; estadoTxt = 'No entra: ' + leg.dia + ' no está marcado';
+      } else if (this.festivos === 'excluir') {
+        estado = 'excluido'; estadoTxt = 'Excluido del cálculo';
+      } else {
+        estado = 'entra'; estadoTxt = 'Entra en el cálculo';
+      }
+      let nota = '';
+      if (f.tipo === 'trasladado') nota = f.original ? 'Trasladado al lunes (cae el ' + fechaLegible(f.original).corta + ')' : 'Cae lunes';
+      else if (f.tipo === 'pascua') nota = f.nombre.indexOf('Santo') >= 0 ? 'Semana Santa' : 'Según la Pascua, trasladado al lunes';
+      else nota = 'Fecha fija';
+      return { ...f, dia: leg.dia, corta: leg.corta, nota, estado, estadoTxt };
+    });
+  }
+
+  get festivosAnioEnRango(): number {
+    return this.filasFestivos.filter((f) => f.estado !== 'fuera').length;
+  }
+  setTipo(v: string) { this.tipo = v; }
+  setOrigenes(v: string[]) { this.origenes = v; }
+  setDestinos(v: string[]) { this.destinos = v; }
+  setMotivos(v: string[]) { this.motivosSel = v || []; }
 
   motivosFiltrados(): any[] {
     const t = (this.motivoSearch || '').trim().toLowerCase();
@@ -202,11 +285,11 @@ export class SuficienciaComponent implements OnInit, OnChanges {
 
   // ---------------- Supuestos ----------------
 
-  setDemanda(v: string) { this.demanda = v; this.cargar(); }
-  setTiempoModo(v: string) { this.tiempoModo = v; this.cargar(); }
-  setFuente(v: string) { this.fuente = v; this.cargar(); }
-  setExtremos(v: string) { this.extremos = v; this.cargar(); }
-  cambioNumero() { this.recargarPronto(); }
+  setDemanda(v: string) { this.demanda = v; }
+  setTiempoModo(v: string) { this.tiempoModo = v; }
+  setFuente(v: string) { this.fuente = v; }
+  setExtremos(v: string) { this.extremos = v; }
+  cambioNumero() { }
 
   // Fuente efectiva (la que usó el backend)
   get fuenteActual(): string {
@@ -237,21 +320,17 @@ export class SuficienciaComponent implements OnInit, OnChanges {
 
   agregarTurno() {
     this.turnos.push({ Nombre: '', Inicio: 7, Fin: 19, Cantidad: 1 });
-    this.recargarPronto();
   }
 
   quitarTurno(i: number) {
     this.turnos.splice(i, 1);
-    this.recargarPronto();
   }
 
   cambioTurno() {
-    this.recargarPronto();
   }
 
   descartarTurnos() {
     this.turnos = JSON.parse(this.turnosGuardados);
-    this.cargar();
   }
 
   async guardarTurnos() {
@@ -314,15 +393,26 @@ export class SuficienciaComponent implements OnInit, OnChanges {
     return f;
   }
 
-  // Agrupa cambios seguidos (casillas de días, números, turnos) en una sola consulta.
-  private recargarPronto() {
-    if (this.tRecarga) clearTimeout(this.tRecarga);
-    this.tRecarga = setTimeout(() => this.cargar(), 600);
+  // Los filtros y supuestos ya no consultan solos: se configuran y se consulta con
+  // APLICAR. `consultado` es la firma de la última consulta; si lo que hay en pantalla
+  // es distinto, hay cambios pendientes.
+  private firma(): string {
+    return JSON.stringify(this.filtrosActuales());
+  }
+
+  get pendiente(): boolean {
+    return !this.modoPublico && !!this.consultado && this.firma() !== this.consultado;
+  }
+
+  // Fecha nueva: el resumen de festivos de la tarjeta se actualiza sin consultar.
+  cambioFecha() {
+    this.actualizarFestivosRango();
+    if (this.festivosAbierto) this.armarFilasFestivos();
   }
 
   async cargar() {
-    if (this.tRecarga) { clearTimeout(this.tRecarga); this.tRecarga = null; }
     this.guardarFiltros();
+    this.actualizarFestivosRango();
     const login = await this.stg.getLogin();
     if (!login) return;
 
@@ -331,6 +421,9 @@ export class SuficienciaComponent implements OnInit, OnChanges {
       return;
     }
 
+    const firma = this.firma();
+    this.cargaInfo = moment(this.desde).format('DD/MM/YYYY') + ' a ' + moment(this.hasta).format('DD/MM/YYYY')
+      + ' · ' + this.diasLabel;
     this.loading = true;
     try {
       const rs: any = await this.api.apiPost('dashboard/suficiencia', {
@@ -345,6 +438,7 @@ export class SuficienciaComponent implements OnInit, OnChanges {
         this.toast.MsgError(rs && rs.err ? rs.err : 'No se pudo cargar el reporte');
         return;
       }
+      this.consultado = firma;
       this.aplicarDatos(rs.response);
     } catch (e) {
       this.loading = false;

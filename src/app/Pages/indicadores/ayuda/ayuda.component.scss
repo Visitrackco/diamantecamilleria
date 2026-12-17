@@ -418,6 +418,73 @@ $suave: #64748b;
   }
 }
 
+/* ===== Fórmulas una por una (SUFICIENCIA) ===== */
+.ay-fgrupo {
+  margin-top: 12px;
+  border: 1px solid $border;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.ay-fgrupo-tit {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  background: #f1f5f9;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: $diamante;
+  text-transform: uppercase;
+  letter-spacing: .3px;
+
+  ion-icon { font-size: 15px; color: $acento; }
+}
+
+.ay-fitem {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border-top: 1px solid $border;
+
+  .nombre {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: $texto;
+  }
+
+  code {
+    display: block;
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: $diamante;
+    color: #e2f1fb;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: normal;
+  }
+
+  .desc {
+    font-size: 12px;
+    color: $suave;
+    line-height: 1.45;
+  }
+
+  .ej {
+    font-size: 11.5px;
+    color: #065f46;
+    background: #ecfdf5;
+    border-left: 3px solid #10b981;
+    padding: 5px 9px;
+    border-radius: 0 6px 6px 0;
+    line-height: 1.45;
+
+    b { font-weight: 800; }
+  }
+}
+
 @keyframes ay-fade {
   from { opacity: 0; }
   to { opacity: 1; }
