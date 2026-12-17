@@ -482,3 +482,120 @@ tr.fuera .fe-num { color: #94a3b8; }
   .btn-aplicar { justify-content: center; }
   .ap-flotante { bottom: 14px; font-size: 12px; }
 }
+
+/* ===== Ícono de ayuda (tarjetas, supuestos, paneles, filas) ===== */
+.qh {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; margin-left: 5px; padding: 0;
+  border: none; border-radius: 50%;
+  background: transparent; color: #94a3b8;
+  vertical-align: middle; cursor: pointer; flex-shrink: 0;
+  transition: color .15s, background .15s, transform .15s;
+
+  ion-icon { font-size: 16px; }
+  &:hover { color: #1d6fa5; background: #e0f2fe; transform: scale(1.12); }
+}
+
+.kpi-title { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; }
+
+.panel-title.con-qh { display: flex; align-items: center; justify-content: center; gap: 2px; }
+
+.suf-tabla .rc-in {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  .qh { margin-left: 0; }
+}
+
+/* ===== Ventana de explicación ===== */
+.ex-backdrop {
+  position: fixed; inset: 0; z-index: 1100;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  background: rgba(14, 54, 81, .45);
+  backdrop-filter: blur(2px);
+  animation: sl-fade .15s ease-out;
+}
+
+.ex-modal {
+  width: 100%; max-width: 560px; max-height: 88vh;
+  display: flex; flex-direction: column;
+  background: #fff; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 24px 60px rgba(14, 54, 81, .35);
+  animation: ap-sube-ex .2s ease-out;
+}
+
+.ex-head {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 18px;
+  background: linear-gradient(135deg, $diamante, #17527a);
+  color: #fff;
+
+  .ex-ico {
+    width: 40px; height: 40px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; background: rgba(255, 255, 255, .14);
+    ion-icon { font-size: 22px; color: #fdba74; }
+  }
+  .ex-head-txt { flex: 1; min-width: 0; }
+  .ex-eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #bae6fd; }
+  h2 { margin: 2px 0 0; font-size: 16px; font-weight: 800; line-height: 1.25; }
+}
+
+.ex-close {
+  border: none; background: transparent; color: #fff; cursor: pointer;
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  ion-icon { font-size: 22px; }
+  &:hover { background: rgba(255, 255, 255, .15); }
+}
+
+.ex-body { padding: 16px 18px 6px; overflow-y: auto; }
+
+.ex-que { margin: 0 0 14px; font-size: 13.5px; line-height: 1.5; color: #334155; }
+
+.ex-bloque { margin-bottom: 14px; }
+
+.ex-k {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 6px;
+  font-size: 11px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: $diamante;
+  ion-icon { font-size: 15px; color: #1d6fa5; }
+}
+
+.ex-formula {
+  display: block; padding: 10px 12px; border-radius: 8px;
+  background: $diamante; color: #e2f1fb;
+  font-size: 12.5px; font-weight: 600; line-height: 1.55; white-space: normal;
+}
+
+.ex-cuenta {
+  list-style: none; margin: 0; padding: 0;
+  border-left: 3px solid #10b981; background: #ecfdf5; border-radius: 0 8px 8px 0;
+
+  li {
+    padding: 7px 12px; font-size: 12.5px; color: #065f46; font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    & + li { border-top: 1px solid #d1fae5; }
+  }
+}
+
+.ex-notas {
+  margin: 0; padding-left: 18px;
+  li { font-size: 12.5px; color: #64748b; line-height: 1.5; margin-bottom: 5px; }
+}
+
+.ex-foot {
+  display: flex; justify-content: flex-end;
+  padding: 12px 18px; border-top: 1px solid $border;
+}
+
+.ex-ok {
+  padding: 9px 22px; border: none; border-radius: 8px;
+  background: $orange; color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;
+  &:hover { background: #9a3412; }
+}
+
+@keyframes ap-sube-ex { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 640px) {
+  .ex-backdrop { padding: 0; }
+  .ex-modal { max-width: none; max-height: 100vh; height: 100vh; border-radius: 0; }
+}

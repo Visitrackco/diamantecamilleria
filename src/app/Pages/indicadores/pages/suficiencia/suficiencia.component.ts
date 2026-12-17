@@ -7,6 +7,7 @@ import * as XLSX from 'xlsx';
 import { DashboardFiltrosService } from '../../dashboard-filtros.service';
 import { CompartirService } from '../../compartir.service';
 import { Festivo, festivosDelAnio, festivosEntre, fechaLegible } from '../../festivos-co';
+import { Explicacion, explicar } from './explicaciones';
 
 // Fila de la ventana de festivos: el festivo y si entra o no en el cálculo actual.
 interface FilaFestivo extends Festivo {
@@ -226,6 +227,16 @@ export class SuficienciaComponent implements OnInit, OnChanges {
   }
 
   cerrarFestivos() { this.festivosAbierto = false; }
+
+  // ---- Ventana de ayuda de cada tarjeta, supuesto, panel y fila de la tabla ----
+  exp: Explicacion = null;
+
+  ver(clave: string, ev?: Event) {
+    if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+    this.exp = explicar(clave, this);
+  }
+
+  cerrarExp() { this.exp = null; }
 
   moverAnio(n: number) {
     this.festivosAnio += n;

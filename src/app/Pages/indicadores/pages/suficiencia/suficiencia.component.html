@@ -142,33 +142,33 @@
   <!-- KPIs -->
   <div class="kpis" *ngIf="resumen">
     <div class="kpi kpi-num">
-      <span class="kpi-title">DÍAS ANALIZADOS</span>
+      <span class="kpi-title">DÍAS ANALIZADOS<button type="button" class="qh" (click)="ver('kpi-dias', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span>
       <span class="kpi-value">{{ resumen.diasIncluidos }}</span>
       <span class="kpi-sub">de {{ resumen.diasRango }} del rango<span *ngIf="resumen.festivosRango"> · {{ resumen.festivosIncluidos }}/{{ resumen.festivosRango }} festivos</span></span>
     </div>
     <div class="kpi kpi-num">
-      <span class="kpi-title">SOLICITUDES PROMEDIO / DÍA</span>
+      <span class="kpi-title">SOLICITUDES PROMEDIO / DÍA<button type="button" class="qh" (click)="ver('kpi-solicitudes', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span>
       <span class="kpi-value">{{ resumen.solicitudesDia | number:'1.0-1' }}</span>
       <span class="kpi-sub">{{ resumen.totalServicios | number }} en el rango · ×30 = {{ resumen.proyeccionMensual | number }}</span>
     </div>
     <div class="kpi kpi-num">
-      <span class="kpi-title">TIEMPO SOLICITUD → DESTINO</span>
+      <span class="kpi-title">TIEMPO SOLICITUD → DESTINO<button type="button" class="qh" (click)="ver('kpi-tiempo', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span>
       <span class="kpi-value">{{ resumen.tiempoPromedio | number:'1.0-1' }}<small> min</small></span>
       <span class="kpi-sub" *ngIf="parametros?.tiempoModo !== 'manual' && !resumen.tiempoSinDatos">{{ resumen.tiempoMuestras | number }} servicios medidos<span *ngIf="extremosInfo?.excluidos"> · {{ extremosInfo.excluidos | number }} extremos fuera</span></span>
       <span class="kpi-sub" *ngIf="parametros?.tiempoModo === 'manual'">Valor manual<span *ngIf="resumen.tiempoMedido != null"> · medido: {{ resumen.tiempoMedido | number:'1.0-1' }}</span></span>
     </div>
     <div class="kpi kpi-num">
-      <span class="kpi-title">PICO DE REQUERIDOS</span>
+      <span class="kpi-title">PICO DE REQUERIDOS<button type="button" class="qh" (click)="ver('kpi-pico', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span>
       <span class="kpi-value">{{ resumen.picoRequeridos.requeridos | number:'1.0-1' }}</span>
       <span class="kpi-sub">camilleros en la franja {{ resumen.picoRequeridos.hora }}</span>
     </div>
     <div class="kpi kpi-num">
-      <span class="kpi-title">HORAS-CAMILLERO / DÍA</span>
+      <span class="kpi-title">HORAS-CAMILLERO / DÍA<button type="button" class="qh" (click)="ver('kpi-horas', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span>
       <span class="kpi-value" [class.neg]="resumen.horasCamilleroFaltantes > 0.005">{{ resumen.horasCamilleroDisponibles | number:'1.0-1' }} <small>/ {{ resumen.horasCamilleroRequeridas | number:'1.0-1' }}</small></span>
       <span class="kpi-sub">disponibles / requeridas<span *ngIf="resumen.horasCamilleroFaltantes > 0.005"> · faltan {{ resumen.horasCamilleroFaltantes | number:'1.0-1' }}</span></span>
     </div>
     <div class="kpi kpi-num">
-      <span class="kpi-title">FRANJAS CON DÉFICIT</span>
+      <span class="kpi-title">FRANJAS CON DÉFICIT<button type="button" class="qh" (click)="ver('kpi-deficit', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span>
       <span class="kpi-value" [class.neg]="resumen.franjasConDeficit > 0">{{ resumen.franjasConDeficit }}<small> / 24</small></span>
       <span class="kpi-sub" *ngIf="resumen.maxFaltan">hasta {{ resumen.maxFaltan }} camilleros por sumar en una franja</span>
     </div>
@@ -176,7 +176,7 @@
 
   <!-- Gráfica: actuales vs requeridos (la del Excel) -->
   <div class="panel" *ngIf="chart && horas.length">
-    <div class="panel-title">CAMILLEROS ACTUALES VS REQUERIDOS POR HORA</div>
+    <div class="panel-title con-qh"><span>CAMILLEROS ACTUALES VS REQUERIDOS POR HORA</span><button type="button" class="qh" (click)="ver('panel-grafica', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></div>
     <apx-chart [series]="chart.series" [chart]="chart.chart" [colors]="chart.colors" [stroke]="chart.stroke"
       [markers]="chart.markers" [dataLabels]="chart.dataLabels" [xaxis]="chart.xaxis" [yaxis]="chart.yaxis"
       [tooltip]="chart.tooltip" [legend]="chart.legend" [grid]="chart.grid"></apx-chart>
@@ -184,7 +184,7 @@
 
   <!-- Tabla de suficiencia (filas del Excel, franjas en columnas) -->
   <div class="panel" *ngIf="horas.length">
-    <div class="panel-title">SUFICIENCIA POR FRANJA HORARIA</div>
+    <div class="panel-title con-qh"><span>SUFICIENCIA POR FRANJA HORARIA</span><button type="button" class="qh" (click)="ver('panel-tabla', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></div>
     <div class="suf-wrap">
       <table class="suf-tabla">
         <thead>
@@ -196,52 +196,52 @@
         </thead>
         <tbody>
           <tr>
-            <td class="rcol"># SOLICITUDES X HORA (PROMEDIO)</td>
+            <td class="rcol"><span class="rc-in"><span># SOLICITUDES X HORA (PROMEDIO)</span><button type="button" class="qh" (click)="ver('fila-solicitudes', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
             <td *ngFor="let h of horas">{{ h.solicitudes.promedio | number:'1.0-1' }}</td>
             <td class="tcol">{{ total('solicitudes.promedio') | number:'1.0-1' }}</td>
           </tr>
           <tr *ngIf="!usaPromedio" class="destacada">
-            <td class="rcol"># SOLICITUDES USADAS ({{ demandaLabel }})</td>
+            <td class="rcol"><span class="rc-in"><span># SOLICITUDES USADAS ({{ demandaLabel }})</span><button type="button" class="qh" (click)="ver('fila-demanda', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
             <td *ngFor="let h of horas">{{ h.demanda | number:'1.0-1' }}</td>
             <td class="tcol">{{ total('demanda') | number:'1.0-1' }}</td>
           </tr>
           <tr>
-            <td class="rcol">TIEMPO SOLICITUD → DESTINO (MIN)</td>
+            <td class="rcol"><span class="rc-in"><span>TIEMPO SOLICITUD → DESTINO (MIN)</span><button type="button" class="qh" (click)="ver('fila-tiempo', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
             <td *ngFor="let h of horas" [title]="h.tiempoMuestras + ' servicios medidos en la franja'">{{ h.tiempo | number:'1.0-1' }}</td>
             <td class="tcol"></td>
           </tr>
           <tr>
-            <td class="rcol">MINUTOS REQUERIDOS</td>
+            <td class="rcol"><span class="rc-in"><span>MINUTOS REQUERIDOS</span><button type="button" class="qh" (click)="ver('fila-minreq', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
             <td *ngFor="let h of horas">{{ h.minutosRequeridos | number:'1.0-0' }}</td>
             <td class="tcol">{{ total('minutosRequeridos') | number:'1.0-0' }}</td>
           </tr>
           <tr>
-            <td class="rcol">MINUTOS POSIBLES / HORA</td>
+            <td class="rcol"><span class="rc-in"><span>MINUTOS POSIBLES / HORA</span><button type="button" class="qh" (click)="ver('fila-minpos', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
             <td *ngFor="let h of horas">{{ h.minutosPosibles }}</td>
             <td class="tcol"></td>
           </tr>
           <tr class="destacada">
-            <td class="rcol"># CAMILLEROS REQUERIDOS</td>
+            <td class="rcol"><span class="rc-in"><span># CAMILLEROS REQUERIDOS</span><button type="button" class="qh" (click)="ver('fila-requeridos', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
             <td *ngFor="let h of horas">{{ h.requeridos | number:'1.0-2' }}</td>
             <td class="tcol">{{ total('requeridos') | number:'1.0-1' }}</td>
           </tr>
           <tr [class.destacada]="fuenteActual === 'plan'">
-            <td class="rcol"># CAMILLEROS PLAN DE TURNOS</td>
+            <td class="rcol"><span class="rc-in"><span># CAMILLEROS PLAN DE TURNOS</span><button type="button" class="qh" (click)="ver('fila-plan', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
             <td *ngFor="let h of horas">{{ h.plan }}</td>
             <td class="tcol">{{ total('plan') | number:'1.0-0' }}</td>
           </tr>
           <tr [class.destacada]="fuenteActual === 'observado'">
-            <td class="rcol"># CAMILLEROS OBSERVADOS</td>
+            <td class="rcol"><span class="rc-in"><span># CAMILLEROS OBSERVADOS</span><button type="button" class="qh" (click)="ver('fila-observado', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
             <td *ngFor="let h of horas">{{ h.observado | number:'1.0-1' }}</td>
             <td class="tcol">{{ total('observado') | number:'1.0-1' }}</td>
           </tr>
           <tr class="dif">
-            <td class="rcol">DIFERENCIA (ACTUALES − REQUERIDOS)</td>
+            <td class="rcol"><span class="rc-in"><span>DIFERENCIA (ACTUALES − REQUERIDOS)</span><button type="button" class="qh" (click)="ver('fila-diferencia', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
             <td *ngFor="let h of horas" [ngClass]="claseDif(h.diferencia)">{{ h.diferencia | number:'1.0-2' }}</td>
             <td class="tcol" [ngClass]="claseDif(total('diferencia'))">{{ total('diferencia') | number:'1.0-1' }}</td>
           </tr>
           <tr>
-            <td class="rcol">CAMILLEROS A SUMAR</td>
+            <td class="rcol"><span class="rc-in"><span>CAMILLEROS A SUMAR</span><button type="button" class="qh" (click)="ver('fila-faltan', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
             <td *ngFor="let h of horas" [class.neg]="h.faltan > 0">{{ h.faltan || '' }}</td>
             <td class="tcol"></td>
           </tr>
@@ -261,7 +261,7 @@
     <div class="panel-title">SUPUESTOS DEL CÁLCULO</div>
     <div class="sup-grid" *ngIf="!modoPublico">
       <div class="filtro slicer">
-        <label>SOLICITUDES POR HORA</label>
+        <label>SOLICITUDES POR HORA<button type="button" class="qh" (click)="ver('sup-demanda', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></label>
         <ul class="opts">
           <li *ngFor="let o of demandaOpts" (click)="setDemanda(o.v)">
             <span class="chk" [class.on]="demanda === o.v"></span><span class="txt">{{ o.l }}</span>
@@ -269,7 +269,7 @@
         </ul>
       </div>
       <div class="filtro slicer">
-        <label>TIEMPO DE EJECUCIÓN</label>
+        <label>TIEMPO DE EJECUCIÓN<button type="button" class="qh" (click)="ver('sup-tiempo', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></label>
         <ul class="opts">
           <li *ngFor="let o of tiempoOpts" (click)="setTiempoModo(o.v)">
             <span class="chk" [class.on]="tiempoModo === o.v"></span><span class="txt">{{ o.l }}</span>
@@ -280,7 +280,7 @@
         </div>
       </div>
       <div class="filtro slicer">
-        <label>PUNTOS EXTREMOS DEL TIEMPO</label>
+        <label>PUNTOS EXTREMOS DEL TIEMPO<button type="button" class="qh" (click)="ver('sup-extremos', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></label>
         <ul class="opts">
           <li *ngFor="let o of extremosOpts" (click)="setExtremos(o.v)">
             <span class="chk" [class.on]="extremos === o.v"></span><span class="txt">{{ o.l }}</span>
@@ -288,17 +288,17 @@
         </ul>
       </div>
       <div class="filtro">
-        <label>MINUTOS EFECTIVOS POR HORA</label>
+        <label>MINUTOS EFECTIVOS POR HORA<button type="button" class="qh" (click)="ver('sup-minutos', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></label>
         <div class="num"><input type="number" min="1" max="60" [(ngModel)]="minutosHora" (ngModelChange)="cambioNumero()" /> de 60</div>
         <span class="ayuda-txt">Menos de 60 si descuentas descansos y tiempos muertos.</span>
       </div>
       <div class="filtro">
-        <label>APP</label>
+        <label>APP<button type="button" class="qh" (click)="ver('sup-app', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></label>
         <div class="num"><input type="number" min="0.1" max="20" step="0.1" [(ngModel)]="app" (ngModelChange)="cambioNumero()" /></div>
         <span class="ayuda-txt">Divide los minutos requeridos (fila APP del Excel, 1 por defecto).</span>
       </div>
       <div class="filtro slicer">
-        <label>CAMILLEROS ACTUALES</label>
+        <label>CAMILLEROS ACTUALES<button type="button" class="qh" (click)="ver('sup-fuente', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></label>
         <ul class="opts">
           <li *ngFor="let o of fuenteOpts" (click)="setFuente(o.v)">
             <span class="chk" [class.on]="fuenteActual === o.v"></span><span class="txt">{{ o.l }}</span>
@@ -315,7 +315,7 @@
 
   <!-- Plan de turnos -->
   <div class="panel">
-    <div class="panel-title">PLAN DE TURNOS</div>
+    <div class="panel-title con-qh"><span>PLAN DE TURNOS</span><button type="button" class="qh" (click)="ver('panel-turnos', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></div>
     <div class="turnos">
       <table class="turnos-tabla" *ngIf="turnos.length">
         <thead>
@@ -372,7 +372,7 @@
   <!-- Días analizados + meses -->
   <div class="dos-col" *ngIf="dias.length">
     <div class="panel">
-      <div class="panel-title">DÍAS ANALIZADOS</div>
+      <div class="panel-title con-qh"><span>DÍAS ANALIZADOS</span><button type="button" class="qh" (click)="ver('panel-dias', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></div>
       <div class="cal">
         <div class="cal-mes" *ngFor="let m of mesesDias">
           <div class="cal-nombre">{{ nombreMes(m) }}</div>
@@ -392,7 +392,7 @@
     </div>
 
     <div class="panel">
-      <div class="panel-title">SERVICIOS POR MES</div>
+      <div class="panel-title con-qh"><span>SERVICIOS POR MES</span><button type="button" class="qh" (click)="ver('panel-meses', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></div>
       <table class="meses-tabla" *ngIf="meses.length">
         <thead><tr><th>MES</th><th>DÍAS</th><th>SERVICIOS</th><th>PROMEDIO / DÍA</th></tr></thead>
         <tbody>
@@ -423,6 +423,47 @@
           <i></i><i></i><i></i>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Ventana: cómo se calcula una tarjeta, supuesto, panel o fila -->
+  <div class="ex-backdrop" *ngIf="exp" (click)="cerrarExp()">
+    <div class="ex-modal" role="dialog" [attr.aria-label]="exp.titulo" (click)="$event.stopPropagation()">
+      <header class="ex-head">
+        <span class="ex-ico"><ion-icon [name]="exp.icono"></ion-icon></span>
+        <div class="ex-head-txt">
+          <span class="ex-eyebrow">Cómo se calcula</span>
+          <h2>{{ exp.titulo }}</h2>
+        </div>
+        <button class="ex-close" (click)="cerrarExp()" title="Cerrar"><ion-icon name="close-outline"></ion-icon></button>
+      </header>
+
+      <div class="ex-body">
+        <p class="ex-que" *ngIf="exp.que">{{ exp.que }}</p>
+
+        <div class="ex-bloque" *ngIf="exp.formula">
+          <span class="ex-k"><ion-icon name="code-slash-outline"></ion-icon> Fórmula</span>
+          <code class="ex-formula">{{ exp.formula }}</code>
+        </div>
+
+        <div class="ex-bloque" *ngIf="exp.cuenta?.length">
+          <span class="ex-k"><ion-icon name="calculator-outline"></ion-icon> {{ exp.cuentaTitulo || 'Con tus números' }}</span>
+          <ul class="ex-cuenta">
+            <li *ngFor="let l of exp.cuenta">{{ l }}</li>
+          </ul>
+        </div>
+
+        <div class="ex-bloque" *ngIf="exp.notas?.length">
+          <span class="ex-k"><ion-icon name="bulb-outline"></ion-icon> Para leerlo bien</span>
+          <ul class="ex-notas">
+            <li *ngFor="let n of exp.notas">{{ n }}</li>
+          </ul>
+        </div>
+      </div>
+
+      <footer class="ex-foot">
+        <button class="ex-ok" (click)="cerrarExp()">Entendido</button>
+      </footer>
     </div>
   </div>
 
