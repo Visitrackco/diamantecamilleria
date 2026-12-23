@@ -18,14 +18,13 @@ interface FilaFestivo extends Festivo {
   estadoTxt: string;
 }
 
-// Un turno del plan (las filas "CAMILLERO 7-19 (12)" del Excel de suficiencia).
-// Inicio/Fin son horas enteras; Fin <= Inicio = turno que pasa la medianoche.
-interface Turno { Nombre: string; Inicio: number; Fin: number; Cantidad: number; }
-
 // SUFICIENCIA DE CAMILLEROS: recrea la hoja CENTRAL 1 del Excel "Suficiencia
 // Camilleria" con la data real. Por franja horaria: solicitudes promedio, tiempo de
-// ejecución (solicitud → destino), minutos requeridos, camilleros requeridos, los que
-// hay (plan de turnos u observados) y la diferencia.
+// ejecución (solicitud → destino), minutos requeridos, camilleros requeridos, los
+// observados en la data y la diferencia.
+//
+// El cálculo usa valores fijos: demanda = promedio, tiempo = medido (sin puntos
+// extremos), 60 minutos por hora y los camilleros observados como "actuales".
 //
 // El filtro es por DÍAS: rango + días de la semana + festivos de Colombia, y los
 // promedios se dividen por los días que pasan el filtro.
@@ -52,7 +51,7 @@ export class SuficienciaComponent implements OnInit, OnChanges {
   origenes: string[] = [];
   destinos: string[] = [];
 
-  // Lunes primero, como se lee una semana de turnos.
+  // Lunes primero, como se lee una semana.
   diasOpts = [
     { v: 1, l: 'LUN' }, { v: 2, l: 'MAR' }, { v: 3, l: 'MIÉ' }, { v: 4, l: 'JUE' },
     { v: 5, l: 'VIE' }, { v: 6, l: 'SÁB' }, { v: 0, l: 'DOM' }
@@ -75,41 +74,17 @@ export class SuficienciaComponent implements OnInit, OnChanges {
   filasFestivos: FilaFestivo[] = [];
   motivos: any[] = [];
 
-  // ---- Supuestos del cálculo (las celdas fijas del Excel) ----
-  demanda = 'promedio';       // promedio | p75 | p90 | maximo
-  tiempoModo = 'global';      // global | hora | manual
-  tiempoManual = 25;          // B10 del Excel
-  minutosHora = 60;           // fila 8 del Excel
-  app = 1;                    // fila 11 del Excel
-  fuente = '';                // '' = automático (plan si hay turnos) | plan | observado
-  extremos = 'excluir';
-
-  demandaOpts = [
-    { v: 'promedio', l: 'PROMEDIO (como el Excel)' },
-    { v: 'p75', l: 'PERCENTIL 75' },
-    { v: 'p90', l: 'PERCENTIL 90' },
-    { v: 'maximo', l: 'DÍA MÁS PESADO' }
-  ];
-  tiempoOpts = [
-    { v: 'global', l: 'MEDIDO (promedio general)' },
-    { v: 'hora', l: 'MEDIDO POR HORA' },
-    { v: 'manual', l: 'MANUAL' }
-  ];
-  fuenteOpts = [
-    { v: 'plan', l: 'PLAN DE TURNOS' },
-    { v: 'observado', l: 'OBSERVADO EN LA DATA' }
-  ];
-  extremosOpts = [
-    { v: 'excluir', l: 'EXCLUIR (|z| > 3)' },
-    { v: 'incluir', l: 'INCLUIR TODOS' }
-  ];
-
-  // ---- Plan de turnos ----
-  turnos: Turno[] = [];
-  private turnosGuardados = '[]';
-  turnosListos = false;
-  guardandoTurnos = false;
-  horas24 = Array.from({ length: 24 }, (_, i) => i);
+  // ---- Valores fijos del cálculo (el backend todavía acepta estos parámetros) ----
+  private readonly CALCULO = {
+    Demanda: 'promedio',
+    TiempoModo: 'global',
+    TiempoManual: 25,     // solo si no hay ningún servicio con destino marcado
+    MinutosHora: 60,
+    App: 1,
+    Extremos: 'excluir',
+    Fuente: 'observado',
+    Turnos: [] as any[]
+  };
 
   // ---- Datos ----
   horas: any[] = [];
@@ -152,10 +127,8 @@ export class SuficienciaComponent implements OnInit, OnChanges {
     this.tipo = this.filtros.tipo;
     this.origenes = this.filtros.origenes;
     this.destinos = this.filtros.destinos;
-    this.extremos = this.filtros.extremos;
 
     this.cargarMotivos();
-    await this.cargarTurnos();
     this.cargar();
   }
 
@@ -173,7 +146,6 @@ export class SuficienciaComponent implements OnInit, OnChanges {
     this.promedioMensual = r.promedioMensual || 0;
     this.dias = r.dias || [];
     this.parametros = r.parametros || null;
-    if (this.modoPublico) this.turnos = r.turnos || [];
     this.buildChart();
   }
 
@@ -294,74 +266,6 @@ export class SuficienciaComponent implements OnInit, OnChanges {
     return !!this.hasta && moment(this.hasta).isSameOrAfter(moment(), 'day');
   }
 
-  // ---------------- Supuestos ----------------
-
-  setDemanda(v: string) { this.demanda = v; }
-  setTiempoModo(v: string) { this.tiempoModo = v; }
-  setFuente(v: string) { this.fuente = v; }
-  setExtremos(v: string) { this.extremos = v; }
-  cambioNumero() { }
-
-  // Fuente efectiva (la que usó el backend)
-  get fuenteActual(): string {
-    return this.parametros ? this.parametros.fuente : (this.fuente || (this.turnos.length ? 'plan' : 'observado'));
-  }
-
-  // ---------------- Plan de turnos ----------------
-
-  async cargarTurnos() {
-    const login = await this.stg.getLogin();
-    if (!login) return;
-    const rs: any = await this.api.apiGet('configuracion?WorkZoneID=' + login[0].WorkZone, login[0].token);
-    const lista = rs && rs.status && rs.response && Array.isArray(rs.response.TurnosSuficiencia)
-      ? rs.response.TurnosSuficiencia : [];
-    this.turnos = lista.map((t: any) => ({ Nombre: t.Nombre || '', Inicio: t.Inicio, Fin: t.Fin, Cantidad: t.Cantidad }));
-    this.turnosGuardados = JSON.stringify(this.turnos);
-    this.turnosListos = true;
-  }
-
-  get turnosCambiados(): boolean {
-    return JSON.stringify(this.turnos) !== this.turnosGuardados;
-  }
-
-  duracion(t: Turno): number {
-    if (t.Inicio === t.Fin) return 24;
-    return t.Fin > t.Inicio ? t.Fin - t.Inicio : 24 - t.Inicio + t.Fin;
-  }
-
-  agregarTurno() {
-    this.turnos.push({ Nombre: '', Inicio: 7, Fin: 19, Cantidad: 1 });
-  }
-
-  quitarTurno(i: number) {
-    this.turnos.splice(i, 1);
-  }
-
-  cambioTurno() {
-  }
-
-  descartarTurnos() {
-    this.turnos = JSON.parse(this.turnosGuardados);
-  }
-
-  async guardarTurnos() {
-    const login = await this.stg.getLogin();
-    if (!login) return;
-    this.guardandoTurnos = true;
-    const rs: any = await this.api.apiPost('configuracion', {
-      token: login[0].token,
-      WorkZoneID: login[0].WorkZone,
-      TurnosSuficiencia: this.turnos
-    });
-    this.guardandoTurnos = false;
-    if (!rs || !rs.status) {
-      this.toast.MsgError(rs && rs.err ? rs.err : 'No se pudo guardar el plan de turnos');
-      return;
-    }
-    this.turnosGuardados = JSON.stringify(this.turnos);
-    this.toast.MsgOK('Plan de turnos guardado');
-  }
-
   // ---------------- Consulta ----------------
 
   private fmtFecha(d: Date, fin: boolean): string {
@@ -378,7 +282,6 @@ export class SuficienciaComponent implements OnInit, OnChanges {
     this.filtros.tipo = this.tipo;
     this.filtros.origenes = this.origenes;
     this.filtros.destinos = this.destinos;
-    this.filtros.extremos = this.extremos;
   }
 
   filtrosActuales(): any {
@@ -388,23 +291,15 @@ export class SuficienciaComponent implements OnInit, OnChanges {
       Tipo: this.tipo,
       Dias: [...this.diasSemana],
       Festivos: this.festivos,
-      Demanda: this.demanda,
-      TiempoModo: this.tiempoModo,
-      TiempoManual: this.tiempoManual,
-      MinutosHora: this.minutosHora,
-      App: this.app,
-      Extremos: this.extremos,
-      // El plan que está en pantalla, guardado o no: así se puede simular.
-      Turnos: this.turnos
+      ...this.CALCULO
     };
-    if (this.fuente) f.Fuente = this.fuente;
     if (this.motivosSel.length) f.Motivos = [...this.motivosSel];
     if (this.origenes.length) f.Origenes = this.origenes;
     if (this.destinos.length) f.Destinos = this.destinos;
     return f;
   }
 
-  // Los filtros y supuestos ya no consultan solos: se configuran y se consulta con
+  // Los filtros ya no consultan solos: se configuran y se consulta con
   // APLICAR. `consultado` es la firma de la última consulta; si lo que hay en pantalla
   // es distinto, hay cambios pendientes.
   private firma(): string {
@@ -476,14 +371,7 @@ export class SuficienciaComponent implements OnInit, OnChanges {
     this.tipo = this.filtros.tipo;
     this.origenes = this.filtros.origenes;
     this.destinos = this.filtros.destinos;
-    this.extremos = this.filtros.extremos;
     this.motivosSel = [];
-    this.demanda = 'promedio';
-    this.tiempoModo = 'global';
-    this.tiempoManual = 25;
-    this.minutosHora = 60;
-    this.app = 1;
-    this.fuente = '';
     this.cargar();
   }
 
@@ -492,15 +380,6 @@ export class SuficienciaComponent implements OnInit, OnChanges {
   }
 
   // ---------------- Lectura de la tabla ----------------
-
-  get demandaLabel(): string {
-    const d = this.parametros ? this.parametros.demanda : this.demanda;
-    return ({ promedio: 'PROMEDIO', p75: 'PERCENTIL 75', p90: 'PERCENTIL 90', maximo: 'DÍA MÁS PESADO' } as any)[d] || 'PROMEDIO';
-  }
-
-  get usaPromedio(): boolean {
-    return !this.parametros || this.parametros.demanda === 'promedio';
-  }
 
   // Suma de una fila de la tabla. `campo` es la ruta dentro de cada franja
   // ('requeridos', 'solicitudes.promedio', ...).
@@ -538,25 +417,20 @@ export class SuficienciaComponent implements OnInit, OnChanges {
     return d.diaSemana + ' ' + d.fecha + (d.festivo ? ' · Festivo: ' + d.festivo : '') + (d.incluido ? '' : ' · excluido');
   }
 
-  // ---------------- Gráfica (la del Excel: actuales vs requeridos) ----------------
+  // ---------------- Gráfica (la del Excel: observados vs requeridos) ----------------
 
   buildChart() {
     const cats = this.horas.map((h) => h.label);
-    const fuente = this.fuenteActual;
     const series: any[] = [
       { name: 'Requeridos', type: 'line', data: this.horas.map((h) => h.requeridos) },
-      { name: fuente === 'plan' ? 'Actuales (plan de turnos)' : 'Actuales (observados)', type: 'line', data: this.horas.map((h) => h.actuales) }
+      { name: 'Observados', type: 'line', data: this.horas.map((h) => h.observado) }
     ];
-    // Con el plan como fuente, lo observado queda como referencia punteada.
-    if (fuente === 'plan') {
-      series.push({ name: 'Observados en la data', type: 'line', data: this.horas.map((h) => h.observado) });
-    }
 
     this.chart = {
       series,
       chart: { type: 'line', height: 340, width: '100%', toolbar: { show: false }, zoom: { enabled: false } },
-      colors: ['#dc2626', '#2563eb', '#94a3b8'],
-      stroke: { curve: 'smooth', width: [3, 3, 2], dashArray: [0, 0, 6] },
+      colors: ['#dc2626', '#2563eb'],
+      stroke: { curve: 'smooth', width: [3, 3] },
       markers: { size: 3 },
       dataLabels: { enabled: false },
       xaxis: { categories: cats, labels: { rotate: -45, style: { fontSize: '11px' } } },
@@ -584,26 +458,19 @@ export class SuficienciaComponent implements OnInit, OnChanges {
       'Franja': h.label,
       'Solicitudes (total en el rango)': h.solicitudes.total,
       'Solicitudes promedio': h.solicitudes.promedio,
-      'Solicitudes P75': h.solicitudes.p75,
-      'Solicitudes P90': h.solicitudes.p90,
-      'Solicitudes máximo': h.solicitudes.maximo,
-      ['Demanda usada (' + this.demandaLabel + ')']: h.demanda,
       'Tiempo solicitud→destino (min)': h.tiempo,
       'Servicios medidos en la hora': h.tiempoMuestras,
       'Minutos requeridos': h.minutosRequeridos,
       'Minutos posibles': h.minutosPosibles,
       'Camilleros requeridos': h.requeridos,
-      'Camilleros plan de turnos': h.plan,
       'Camilleros observados': h.observado,
-      'Camilleros actuales (usados)': h.actuales,
-      'Diferencia (actuales - requeridos)': h.diferencia,
+      'Diferencia (observados - requeridos)': h.diferencia,
       'Camilleros a sumar': h.faltan
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas), 'Suficiencia');
 
     const r = this.resumen || {};
-    const p = this.parametros || {};
-    const supuestos = [
+    const resumen = [
       { Concepto: 'Desde', Valor: moment(this.desde).format('YYYY-MM-DD') },
       { Concepto: 'Hasta', Valor: moment(this.hasta).format('YYYY-MM-DD') },
       { Concepto: 'Días de la semana', Valor: this.diasLabel },
@@ -613,21 +480,12 @@ export class SuficienciaComponent implements OnInit, OnChanges {
       { Concepto: 'Servicios en los días analizados', Valor: r.totalServicios },
       { Concepto: 'Solicitudes promedio por día', Valor: r.solicitudesDia },
       { Concepto: 'Proyección mensual (x30)', Valor: r.proyeccionMensual },
-      { Concepto: 'Demanda usada', Valor: this.demandaLabel },
-      { Concepto: 'Tiempo', Valor: p.tiempoModo },
-      { Concepto: 'Tiempo promedio usado (min)', Valor: r.tiempoPromedio },
-      { Concepto: 'Minutos efectivos por hora', Valor: p.minutosHora },
-      { Concepto: 'APP', Valor: p.app },
-      { Concepto: 'Camilleros actuales', Valor: p.fuente },
+      { Concepto: 'Tiempo promedio solicitud → destino (min)', Valor: r.tiempoPromedio },
       { Concepto: 'Horas-camillero requeridas / día', Valor: r.horasCamilleroRequeridas },
       { Concepto: 'Horas-camillero disponibles / día', Valor: r.horasCamilleroDisponibles },
       { Concepto: 'Horas-camillero faltantes / día', Valor: r.horasCamilleroFaltantes }
     ];
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(supuestos), 'Supuestos');
-
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.turnos.map((t) => ({
-      Turno: t.Nombre, Inicio: t.Inicio, Fin: t.Fin, Horas: this.duracion(t), Camilleros: t.Cantidad
-    }))), 'Plan de turnos');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumen), 'Resumen');
 
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.dias.map((d) => ({
       Fecha: d.fecha, Día: d.diaSemana, Festivo: d.festivo || '', Incluido: d.incluido ? 'Sí' : 'No'

@@ -337,8 +337,8 @@ export class AyudaComponent {
         titulo: 'SUFICIENCIA DE CAMILLEROS',
         resumen: 'Cuántos camilleros hacen falta en cada hora del día para atender la demanda, comparado con los que hay. Es el Excel de suficiencia (hoja CENTRAL 1) calculado con la data real.',
         metrica: {
-          expr: 'requeridos = solicitudes de la hora × tiempo solicitud→destino ÷ APP ÷ minutos posibles de la hora',
-          desc: 'Ejemplo del Excel: 10 solicitudes × 25 min ÷ 1 ÷ 60 = 4,17 camilleros. La diferencia es actuales − requeridos: negativa = faltan.'
+          expr: 'requeridos = solicitudes promedio de la hora × tiempo solicitud→destino ÷ 60 minutos',
+          desc: 'Ejemplo: 10 solicitudes × 25 min ÷ 60 = 4,17 camilleros. La diferencia es observados − requeridos: negativa = faltan.'
         },
         resalta: 'total',
         pasos: [
@@ -351,23 +351,19 @@ export class AyudaComponent {
             desc: 'En cada día analizado se cuentan las solicitudes por hora de la solicitud. El promedio se divide por TODOS los días analizados, también los que no tuvieron solicitudes en esa hora.'
           },
           {
-            titulo: 'Se elige la demanda a cubrir',
-            desc: 'Promedio (como el Excel), percentil 75, percentil 90 o el día más pesado. Con el promedio, la mitad de los días la demanda queda por encima; el P90 dimensiona para 9 de cada 10 días.'
-          },
-          {
             titulo: 'Se mide el tiempo de ejecución',
-            desc: 'Minutos desde la solicitud hasta la llegada al destino, de los servicios que marcaron destino. Se descartan los extremos (|z| > 3) para que un destino marcado horas después no infle el promedio. Puede ser uno general, uno por hora o un valor manual.'
+            desc: 'Minutos desde la solicitud hasta la llegada al destino, de los servicios que marcaron destino. Se descartan los extremos (|z| > 3) para que un destino marcado horas después no infle el promedio. Es un solo tiempo para todas las horas.'
           },
           {
             titulo: 'Se calculan los camilleros requeridos',
-            desc: 'Minutos requeridos (solicitudes × tiempo ÷ APP) divididos por los minutos que un camillero tiene en la hora (60, o menos si se descuentan descansos).'
+            desc: 'Minutos requeridos (solicitudes × tiempo) divididos por los 60 minutos de la hora.'
           },
           {
-            titulo: 'Se comparan con los actuales',
-            desc: 'Los actuales salen del plan de turnos (cada turno suma sus camilleros en las horas que cubre) o de lo observado: el promedio por día de camilleros distintos con asignaciones en esa hora.'
+            titulo: 'Se comparan con los observados',
+            desc: 'Los observados son el promedio por día de camilleros distintos con asignaciones en esa hora.'
           }
         ],
-        formulasIntro: 'Cada número de la pantalla, con su fórmula. Los ejemplos siguen un mismo caso: 10 días analizados, una franja de 3 solicitudes promedio, 25 minutos por servicio, APP 1 y 60 minutos por hora.',
+        formulasIntro: 'Cada número de la pantalla, con su fórmula. Los ejemplos siguen un mismo caso: 10 días analizados, una franja de 3 solicitudes promedio, 25 minutos por servicio y 60 minutos por hora.',
         formulas: [
           {
             grupo: 'Primero, las palabras',
@@ -388,13 +384,8 @@ export class AyudaComponent {
                 nombre: 'Hora-camillero',
                 expr: '1 camillero trabajando 1 hora = 1 hora-camillero',
                 desc: 'Sirve para sumar el día completo: 2 camilleros en 07-08 y 3 en 08-09 son 5 horas-camillero. No son 5 personas.',
-                ej: 'Un turno de 12 horas con 1 camillero aporta 12 horas-camillero al día.'
+                ej: 'Un camillero que trabajó 12 horas aporta 12 horas-camillero al día.'
               },
-              {
-                nombre: 'Demanda usada',
-                expr: 'el número de solicitudes por franja con el que se dimensiona (promedio, P75, P90 o día más pesado)',
-                desc: 'Se elige en SUPUESTOS → SOLICITUDES POR HORA. Con el promedio, la mitad de los días se queda corto; con el P90, solo 1 de cada 10.'
-              }
             ]
           },
           {
@@ -413,17 +404,6 @@ export class AyudaComponent {
                 desc: 'La franja sale de la hora de la solicitud (hora de Bogotá).',
                 ej: '30 solicitudes entre las 07:00 y las 07:59 en 10 días → 30 ÷ 10 = 3,0.'
               },
-              {
-                nombre: 'Percentil 75 y percentil 90',
-                expr: 'posición = (días analizados − 1) × 0,75 (o 0,90) → se interpola entre los dos valores vecinos',
-                desc: 'Se ordenan de menor a mayor las solicitudes de la franja en cada día (con los ceros) y se toma el valor en esa posición. Es la función PERCENTIL.INC de Excel.',
-                ej: '10 días, P90: posición (10 − 1) × 0,9 = 8,1 → valor 9.º + 0,1 × (valor 10.º − valor 9.º).'
-              },
-              {
-                nombre: 'Día más pesado',
-                expr: 'máximo de solicitudes que tuvo la franja en un solo día',
-                ej: 'Si el día con más solicitudes de 07-08 tuvo 7, la demanda usada es 7.'
-              }
             ]
           },
           {
@@ -433,7 +413,7 @@ export class AyudaComponent {
               {
                 nombre: 'Tiempo solicitud → destino',
                 expr: 'promedio de (llegada a destino − hora de la solicitud), en minutos',
-                desc: 'Solo entran los servicios que marcaron llegada a destino y con tiempo de 0 minutos o más. “General”: un único promedio para todas las franjas. “Por hora”: el promedio de cada franja, si tiene 5 o más servicios medidos; si tiene menos, usa el general. “Manual”: el valor escrito.',
+                desc: 'Solo entran los servicios que marcaron llegada a destino y con tiempo de 0 minutos o más. Es un único promedio para todas las franjas.',
                 ej: 'Tres servicios de 20, 25 y 30 min → (20 + 25 + 30) ÷ 3 = 25 min.'
               },
               {
@@ -450,28 +430,21 @@ export class AyudaComponent {
             items: [
               {
                 nombre: 'Minutos requeridos',
-                expr: 'solicitudes usadas × tiempo ÷ APP',
-                desc: 'Minutos de trabajo que pide la franja. APP divide ese trabajo (1 por defecto, como en el Excel).',
-                ej: '3 × 25 ÷ 1 = 75 minutos.'
+                expr: 'solicitudes promedio × tiempo',
+                desc: 'Minutos de trabajo que pide la franja.',
+                ej: '3 × 25 = 75 minutos.'
               },
               {
                 nombre: '# Camilleros requeridos',
-                expr: 'minutos requeridos ÷ minutos posibles por hora',
-                desc: 'Minutos posibles = MINUTOS EFECTIVOS POR HORA (60, o menos si se descuentan descansos y tiempos muertos).',
-                ej: '75 ÷ 60 = 1,25 camilleros. Con 50 minutos efectivos: 75 ÷ 50 = 1,5.'
+                expr: 'minutos requeridos ÷ 60',
+                ej: '75 ÷ 60 = 1,25 camilleros.'
               }
             ]
           },
           {
-            grupo: 'Camilleros actuales',
+            grupo: 'Camilleros observados',
             icono: 'person-outline',
             items: [
-              {
-                nombre: '# Camilleros plan de turnos',
-                expr: 'suma de los camilleros de cada turno que cubre la franja',
-                desc: 'Un turno cubre desde su hora de inicio hasta antes de su hora de fin: 7-19 cubre las franjas 07-08 a 18-19. Si el fin es menor o igual al inicio, pasa la medianoche (19-7 cubre 19-20 a 06-07).',
-                ej: 'Turno 7-19 con 1 camillero y turno 7-13 con 1 → la franja 07-08 tiene 2; la 14-15 tiene 1.'
-              },
               {
                 nombre: '# Camilleros observados',
                 expr: 'Σ (camilleros distintos con asignaciones en la franja, cada día) ÷ días analizados',
@@ -485,14 +458,14 @@ export class AyudaComponent {
             icono: 'swap-vertical-outline',
             items: [
               {
-                nombre: 'Diferencia (actuales − requeridos)',
-                expr: 'camilleros actuales − camilleros requeridos',
-                desc: 'Negativa (en rojo) = faltan camilleros; positiva = sobran. Actuales es el plan o lo observado, según CAMILLEROS ACTUALES.',
-                ej: 'Plan de 1 camillero: 1 − 1,25 = −0,25.'
+                nombre: 'Diferencia (observados − requeridos)',
+                expr: 'camilleros observados − camilleros requeridos',
+                desc: 'Negativa (en rojo) = faltan camilleros; positiva = sobran.',
+                ej: '1 camillero observado: 1 − 1,25 = −0,25.'
               },
               {
                 nombre: 'Camilleros a sumar',
-                expr: 'redondeo hacia arriba de (requeridos − actuales); 0 si no falta nadie',
+                expr: 'redondeo hacia arriba de (requeridos − observados); 0 si no falta nadie',
                 desc: 'Personas enteras que habría que agregar en la franja para cubrirla.',
                 ej: 'Faltan 0,25 → hay que sumar 1. Faltan 1,2 → hay que sumar 2.'
               }
@@ -516,7 +489,7 @@ export class AyudaComponent {
               },
               {
                 nombre: 'Tiempo solicitud → destino',
-                expr: 'el tiempo general (sin puntos extremos), o el manual',
+                expr: 'el tiempo general (sin puntos extremos)',
                 desc: 'Debajo: cuántos servicios se midieron y cuántos extremos se dejaron fuera.'
               },
               {
@@ -526,7 +499,7 @@ export class AyudaComponent {
               },
               {
                 nombre: 'Horas-camillero / día',
-                expr: 'disponibles = Σ actuales de las 24 franjas  ·  requeridas = Σ requeridos de las 24 franjas',
+                expr: 'disponibles = Σ observados de las 24 franjas  ·  requeridas = Σ requeridos de las 24 franjas',
                 desc: 'Un camillero durante una hora es una hora-camillero. “Faltan” suma solo lo que falta en cada franja con déficit: lo que sobra en otra franja no lo compensa, porque la misma persona no puede estar a las 9 y a las 3 a la vez.',
                 ej: 'Franja A faltan 0,5 y franja B sobran 2 → faltan 0,5 (no −1,5).'
               },
@@ -562,11 +535,10 @@ export class AyudaComponent {
           A.F_ORIGEN, A.F_DESTINO, A.F_TIPO
         ],
         notas: [
-          'El Excel original usa el promedio de solicitudes y un tiempo fijo de 25 minutos; aquí los dos salen de la data, y se pueden volver a fijar a mano en SUPUESTOS para comparar.',
+          'El Excel original usa el promedio de solicitudes y un tiempo fijo de 25 minutos; aquí el tiempo sale de la data.',
           'Si el rango incluye hoy, sus horas que aún no pasan cuentan como cero y bajan los promedios.',
           'Lo observado cuenta camilleros con trabajo asignado en la hora, no presencia: un camillero conectado sin asignaciones no aparece.',
-          'El plan de turnos se puede editar sin guardar para simular; "Guardar plan" lo deja como plan de la clínica.',
-          'Los totales del día de requeridos y actuales son horas-camillero: la suma de camilleros de cada franja.',
+          'Los totales del día de requeridos y observados son horas-camillero: la suma de camilleros de cada franja.',
           A.N_DESNORM
         ]
       }

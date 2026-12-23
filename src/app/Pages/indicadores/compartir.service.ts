@@ -76,7 +76,7 @@ export const FILTROS_POR_PANTALLA: { [p: string]: { key: string; label: string }
     { key: 'destino', label: 'Destino' },
     { key: 'tipo', label: 'Tipo' }
   ],
-  // Los días, festivos, supuestos y el plan de turnos quedan fijos con lo que se compartió.
+  // Los días y festivos quedan fijos con lo que se compartió.
   suficiencia: [
     { key: 'tipo', label: 'Tipo' }
   ]

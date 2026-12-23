@@ -128,14 +128,11 @@
     <span class="aviso" *ngIf="resumen.diasIncluidos === 0">
       <ion-icon name="alert-circle-outline"></ion-icon> Ningún día del rango pasa el filtro.
     </span>
-    <span class="aviso" *ngIf="resumen.tiempoSinDatos && resumen.diasIncluidos > 0 && parametros?.tiempoModo !== 'manual'">
-      <ion-icon name="alert-circle-outline"></ion-icon> No hay servicios con llegada a destino: se usa el tiempo manual ({{ parametros?.tiempoManual }} min).
+    <span class="aviso" *ngIf="resumen.tiempoSinDatos && resumen.diasIncluidos > 0">
+      <ion-icon name="alert-circle-outline"></ion-icon> No hay servicios con llegada a destino: se usa un tiempo de referencia de {{ parametros?.tiempoManual }} min.
     </span>
     <span class="aviso suave" *ngIf="incluyeHoy && !modoPublico">
       <ion-icon name="time-outline"></ion-icon> El rango incluye hoy, que aún no termina: sus horas pendientes bajan los promedios.
-    </span>
-    <span class="aviso suave" *ngIf="fuenteActual === 'plan' && !turnos.length">
-      <ion-icon name="information-circle-outline"></ion-icon> No hay turnos en el plan: los actuales quedan en 0.
     </span>
   </div>
 
@@ -154,8 +151,7 @@
     <div class="kpi kpi-num">
       <span class="kpi-title">TIEMPO SOLICITUD → DESTINO<button type="button" class="qh" (click)="ver('kpi-tiempo', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span>
       <span class="kpi-value">{{ resumen.tiempoPromedio | number:'1.0-1' }}<small> min</small></span>
-      <span class="kpi-sub" *ngIf="parametros?.tiempoModo !== 'manual' && !resumen.tiempoSinDatos">{{ resumen.tiempoMuestras | number }} servicios medidos<span *ngIf="extremosInfo?.excluidos"> · {{ extremosInfo.excluidos | number }} extremos fuera</span></span>
-      <span class="kpi-sub" *ngIf="parametros?.tiempoModo === 'manual'">Valor manual<span *ngIf="resumen.tiempoMedido != null"> · medido: {{ resumen.tiempoMedido | number:'1.0-1' }}</span></span>
+      <span class="kpi-sub" *ngIf="!resumen.tiempoSinDatos">{{ resumen.tiempoMuestras | number }} servicios medidos<span *ngIf="extremosInfo?.excluidos"> · {{ extremosInfo.excluidos | number }} extremos fuera</span></span>
     </div>
     <div class="kpi kpi-num">
       <span class="kpi-title">PICO DE REQUERIDOS<button type="button" class="qh" (click)="ver('kpi-pico', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span>
@@ -200,11 +196,6 @@
             <td *ngFor="let h of horas">{{ h.solicitudes.promedio | number:'1.0-1' }}</td>
             <td class="tcol">{{ total('solicitudes.promedio') | number:'1.0-1' }}</td>
           </tr>
-          <tr *ngIf="!usaPromedio" class="destacada">
-            <td class="rcol"><span class="rc-in"><span># SOLICITUDES USADAS ({{ demandaLabel }})</span><button type="button" class="qh" (click)="ver('fila-demanda', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
-            <td *ngFor="let h of horas">{{ h.demanda | number:'1.0-1' }}</td>
-            <td class="tcol">{{ total('demanda') | number:'1.0-1' }}</td>
-          </tr>
           <tr>
             <td class="rcol"><span class="rc-in"><span>TIEMPO SOLICITUD → DESTINO (MIN)</span><button type="button" class="qh" (click)="ver('fila-tiempo', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
             <td *ngFor="let h of horas" [title]="h.tiempoMuestras + ' servicios medidos en la franja'">{{ h.tiempo | number:'1.0-1' }}</td>
@@ -225,18 +216,13 @@
             <td *ngFor="let h of horas">{{ h.requeridos | number:'1.0-2' }}</td>
             <td class="tcol">{{ total('requeridos') | number:'1.0-1' }}</td>
           </tr>
-          <tr [class.destacada]="fuenteActual === 'plan'">
-            <td class="rcol"><span class="rc-in"><span># CAMILLEROS PLAN DE TURNOS</span><button type="button" class="qh" (click)="ver('fila-plan', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
-            <td *ngFor="let h of horas">{{ h.plan }}</td>
-            <td class="tcol">{{ total('plan') | number:'1.0-0' }}</td>
-          </tr>
-          <tr [class.destacada]="fuenteActual === 'observado'">
+          <tr class="destacada">
             <td class="rcol"><span class="rc-in"><span># CAMILLEROS OBSERVADOS</span><button type="button" class="qh" (click)="ver('fila-observado', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
             <td *ngFor="let h of horas">{{ h.observado | number:'1.0-1' }}</td>
             <td class="tcol">{{ total('observado') | number:'1.0-1' }}</td>
           </tr>
           <tr class="dif">
-            <td class="rcol"><span class="rc-in"><span>DIFERENCIA (ACTUALES − REQUERIDOS)</span><button type="button" class="qh" (click)="ver('fila-diferencia', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
+            <td class="rcol"><span class="rc-in"><span>DIFERENCIA (OBSERVADOS − REQUERIDOS)</span><button type="button" class="qh" (click)="ver('fila-diferencia', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></span></td>
             <td *ngFor="let h of horas" [ngClass]="claseDif(h.diferencia)">{{ h.diferencia | number:'1.0-2' }}</td>
             <td class="tcol" [ngClass]="claseDif(total('diferencia'))">{{ total('diferencia') | number:'1.0-1' }}</td>
           </tr>
@@ -249,123 +235,9 @@
       </table>
     </div>
     <div class="nota">
-      Requeridos = solicitudes × tiempo ÷ APP ({{ parametros?.app }}) ÷ minutos posibles ({{ parametros?.minutosHora }}).
-      Los actuales salen del <strong>{{ fuenteActual === 'plan' ? 'plan de turnos' : 'observado en la data' }}</strong>;
+      Requeridos = solicitudes × tiempo ÷ 60 minutos. Se comparan con los camilleros observados en la data;
       la diferencia en rojo es lo que falta. "Camilleros a sumar" redondea hacia arriba lo que falta en cada franja.
-      El total del día de los requeridos son horas-camillero.
-    </div>
-  </div>
-
-  <!-- Supuestos -->
-  <div class="panel">
-    <div class="panel-title">SUPUESTOS DEL CÁLCULO</div>
-    <div class="sup-grid" *ngIf="!modoPublico">
-      <div class="filtro slicer">
-        <label>SOLICITUDES POR HORA<button type="button" class="qh" (click)="ver('sup-demanda', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></label>
-        <ul class="opts">
-          <li *ngFor="let o of demandaOpts" (click)="setDemanda(o.v)">
-            <span class="chk" [class.on]="demanda === o.v"></span><span class="txt">{{ o.l }}</span>
-          </li>
-        </ul>
-      </div>
-      <div class="filtro slicer">
-        <label>TIEMPO DE EJECUCIÓN<button type="button" class="qh" (click)="ver('sup-tiempo', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></label>
-        <ul class="opts">
-          <li *ngFor="let o of tiempoOpts" (click)="setTiempoModo(o.v)">
-            <span class="chk" [class.on]="tiempoModo === o.v"></span><span class="txt">{{ o.l }}</span>
-          </li>
-        </ul>
-        <div class="num" *ngIf="tiempoModo === 'manual'">
-          <input type="number" min="1" max="600" [(ngModel)]="tiempoManual" (ngModelChange)="cambioNumero()" /> min
-        </div>
-      </div>
-      <div class="filtro slicer">
-        <label>PUNTOS EXTREMOS DEL TIEMPO<button type="button" class="qh" (click)="ver('sup-extremos', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></label>
-        <ul class="opts">
-          <li *ngFor="let o of extremosOpts" (click)="setExtremos(o.v)">
-            <span class="chk" [class.on]="extremos === o.v"></span><span class="txt">{{ o.l }}</span>
-          </li>
-        </ul>
-      </div>
-      <div class="filtro">
-        <label>MINUTOS EFECTIVOS POR HORA<button type="button" class="qh" (click)="ver('sup-minutos', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></label>
-        <div class="num"><input type="number" min="1" max="60" [(ngModel)]="minutosHora" (ngModelChange)="cambioNumero()" /> de 60</div>
-        <span class="ayuda-txt">Menos de 60 si descuentas descansos y tiempos muertos.</span>
-      </div>
-      <div class="filtro">
-        <label>APP<button type="button" class="qh" (click)="ver('sup-app', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></label>
-        <div class="num"><input type="number" min="0.1" max="20" step="0.1" [(ngModel)]="app" (ngModelChange)="cambioNumero()" /></div>
-        <span class="ayuda-txt">Divide los minutos requeridos (fila APP del Excel, 1 por defecto).</span>
-      </div>
-      <div class="filtro slicer">
-        <label>CAMILLEROS ACTUALES<button type="button" class="qh" (click)="ver('sup-fuente', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></label>
-        <ul class="opts">
-          <li *ngFor="let o of fuenteOpts" (click)="setFuente(o.v)">
-            <span class="chk" [class.on]="fuenteActual === o.v"></span><span class="txt">{{ o.l }}</span>
-          </li>
-        </ul>
-      </div>
-    </div>
-    <div class="sup-leer" *ngIf="modoPublico && parametros">
-      Solicitudes: <b>{{ demandaLabel }}</b> · Tiempo: <b>{{ parametros.tiempoModo === 'manual' ? parametros.tiempoManual + ' min (manual)' : (parametros.tiempoModo === 'hora' ? 'medido por hora' : 'medido') }}</b>
-      · Minutos por hora: <b>{{ parametros.minutosHora }}</b> · APP: <b>{{ parametros.app }}</b>
-      · Actuales: <b>{{ parametros.fuente === 'plan' ? 'plan de turnos' : 'observado' }}</b>
-    </div>
-  </div>
-
-  <!-- Plan de turnos -->
-  <div class="panel">
-    <div class="panel-title con-qh"><span>PLAN DE TURNOS</span><button type="button" class="qh" (click)="ver('panel-turnos', $event)" title="¿Cómo se calcula?"><ion-icon name="help-circle-outline"></ion-icon></button></div>
-    <div class="turnos">
-      <table class="turnos-tabla" *ngIf="turnos.length">
-        <thead>
-          <tr><th>TURNO</th><th>DESDE</th><th>HASTA</th><th>HORAS</th><th>CAMILLEROS</th><th *ngIf="!modoPublico"></th></tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let t of turnos; let i = index">
-            <td>
-              <input *ngIf="!modoPublico" type="text" [(ngModel)]="t.Nombre" (ngModelChange)="cambioTurno()" placeholder="Ej: Turno día 7-19" />
-              <span *ngIf="modoPublico">{{ t.Nombre }}</span>
-            </td>
-            <td>
-              <select *ngIf="!modoPublico" [(ngModel)]="t.Inicio" (ngModelChange)="cambioTurno()">
-                <option *ngFor="let h of horas24" [ngValue]="h">{{ h }}:00</option>
-              </select>
-              <span *ngIf="modoPublico">{{ t.Inicio }}:00</span>
-            </td>
-            <td>
-              <select *ngIf="!modoPublico" [(ngModel)]="t.Fin" (ngModelChange)="cambioTurno()">
-                <option *ngFor="let h of horas24" [ngValue]="h">{{ h }}:00</option>
-              </select>
-              <span *ngIf="modoPublico">{{ t.Fin }}:00</span>
-            </td>
-            <td class="c">{{ duracion(t) }}<span class="nocturno" *ngIf="t.Fin <= t.Inicio && t.Fin !== t.Inicio"> (pasa la medianoche)</span></td>
-            <td class="c">
-              <input *ngIf="!modoPublico" class="cant" type="number" min="0" [(ngModel)]="t.Cantidad" (ngModelChange)="cambioTurno()" />
-              <span *ngIf="modoPublico">{{ t.Cantidad }}</span>
-            </td>
-            <td *ngIf="!modoPublico" class="c">
-              <button class="icon-btn" (click)="quitarTurno(i)" title="Quitar turno"><ion-icon name="trash-outline"></ion-icon></button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <div class="empty" *ngIf="!turnos.length">Sin turnos en el plan.</div>
-
-      <div class="turnos-acciones" *ngIf="!modoPublico">
-        <button class="btn-sec" (click)="agregarTurno()"><ion-icon name="add-outline"></ion-icon> Agregar turno</button>
-        <span class="spacer"></span>
-        <span class="sin-guardar" *ngIf="turnosCambiados">Cambios sin guardar: el cálculo ya los usa (simulación).</span>
-        <button class="btn-sec" *ngIf="turnosCambiados" (click)="descartarTurnos()">Descartar</button>
-        <button class="btn-pri" [disabled]="!turnosCambiados || guardandoTurnos" (click)="guardarTurnos()">
-          <ion-icon name="save-outline"></ion-icon> Guardar plan
-        </button>
-      </div>
-    </div>
-    <div class="nota">
-      Cada turno cubre desde la hora de inicio hasta la hora de fin (7 a 19 = 12 franjas, de 7:00 a 18:59).
-      Si la hora de fin es menor que la de inicio, el turno pasa la medianoche. El plan guardado es de la clínica;
-      lo que cambies sin guardar sirve para simular.
+      El total del día de requeridos y observados son horas-camillero.
     </div>
   </div>
 
@@ -467,7 +339,7 @@
     </div>
   </div>
 
-  <!-- Recordatorio flotante: cambios hechos (filtros, supuestos o turnos) sin aplicar -->
+  <!-- Recordatorio flotante: cambios de filtros sin aplicar -->
   <button type="button" class="ap-flotante" *ngIf="pendiente && !loading" (click)="aplicar()">
     <ion-icon name="refresh-outline"></ion-icon>
     <span>Hay cambios sin aplicar · <b>Aplicar</b></span>
